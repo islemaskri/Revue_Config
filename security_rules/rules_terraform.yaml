@@ -1,0 +1,436 @@
+# Terraform/Infrastructure as Code Security Rules
+config_type: terraform
+benchmark_version: "Terraform Security Best Practices v1.0"
+last_updated: "2024-03-16"
+
+rules:
+  - id: TF-SEC-1.1
+    name: "Secrets en clair interdits"
+    description: "Les secrets ne doivent pas être hardcodés dans Terraform"
+    severity: CRITICAL
+    category: Secrets Management
+    benchmark: Security Best Practice
+    owasp_id: "A02:2021"
+    check:
+      type: pattern_absent
+      pattern: '(password|secret|api_key|token)\s*=\s*"[^${"]*"'
+    remediation:
+      recommendation: "Utilisez des variables ou des secret managers (Vault, AWS Secrets Manager)"
+      fix_command: |
+        variable "db_password" {
+          type      = string
+          sensitive = true
+        }
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: TF-AWS-1.1
+    name: "Buckets S3 privés"
+    description: "Les buckets S3 ne doivent pas être publics"
+    severity: CRITICAL
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    check:
+      type: pattern_absent
+      pattern: 'acl\\s*=\\s*"public-read"|block_public_acls\\s*=\\s*false'
+    remediation:
+      recommendation: "Bloquez l'accès public aux buckets S3"
+      fix_command: |
+        resource "aws_s3_bucket_public_access_block" "example" {
+          bucket = aws_s3_bucket.example.id
+          block_public_acls       = true
+          block_public_policy     = true
+          ignore_public_acls      = true
+          restrict_public_buckets = true
+        }
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: TF-AWS-1.2
+    name: "Chiffrement S3 activé"
+    description: "Le chiffrement côté serveur doit être activé sur S3"
+    severity: HIGH
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "SC-28"
+    check:
+      type: pattern
+      pattern: "server_side_encryption_configuration|sse_algorithm"
+    remediation:
+      recommendation: "Activez le chiffrement SSE sur S3"
+      fix_command: |
+        resource "aws_s3_bucket_server_side_encryption_configuration" "example" {
+          bucket = aws_s3_bucket.example.id
+          rule {
+            apply_server_side_encryption_by_default {
+              sse_algorithm = "AES256"
+            }
+          }
+        }
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: TF-AWS-2.1
+    name: "Security Groups restrictifs"
+    description: "Les Security Groups ne doivent pas autoriser 0.0.0.0/0 sur tous les ports"
+    severity: CRITICAL
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "SC-7"
+    check:
+      type: pattern_absent
+      pattern: 'cidr_blocks\\s*=\\s*\\["0\\.0\\.0\\.0/0"\\].*from_port\\s*=\\s*0.*to_port\\s*=\\s*0'
+    remediation:
+      recommendation: "Restreignez les Security Groups aux IPs et ports nécessaires"
+      fix_command: |
+        ingress {
+          from_port   = 443
+          to_port     = 443
+          protocol    = "tcp"
+          cidr_blocks = ["10.0.0.0/8"]  # Réseau interne uniquement
+        }
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: TF-AWS-3.1
+    name: "Versioning S3 activé"
+    description: "Le versioning doit être activé pour la récupération de données"
+    severity: MEDIUM
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    check:
+      type: pattern
+      pattern: "versioning.*enabled\\s*=\\s*true"
+    remediation:
+      recommendation: "Activez le versioning S3"
+      fix_command: |
+        resource "aws_s3_bucket_versioning" "example" {
+          bucket = aws_s3_bucket.example.id
+          versioning_configuration {
+            status = "Enabled"
+          }
+        }
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: TF-AWS-4.1
+    name: "Logging CloudTrail activé"
+    description: "CloudTrail doit être activé pour l'audit"
+    severity: HIGH
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: 'resource\\s+"aws_cloudtrail"'
+    remediation:
+      recommendation: "Activez CloudTrail sur tous les comptes AWS"
+      fix_command: |
+        resource "aws_cloudtrail" "main" {
+          name                          = "main-trail"
+          s3_bucket_name                = aws_s3_bucket.cloudtrail.id
+          enable_logging                = true
+          is_multi_region_trail         = true
+          include_global_service_events = true
+        }
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: TF-AWS-5.1
+    name: "RDS chiffré"
+    description: "Les instances RDS doivent avoir le chiffrement activé"
+    severity: HIGH
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "SC-28"
+    check:
+      type: pattern
+      pattern: 'storage_encrypted\\s*=\\s*true'
+    remediation:
+      recommendation: "Activez le chiffrement sur RDS"
+      fix_command: |
+        resource "aws_db_instance" "example" {
+          storage_encrypted = true
+          kms_key_id        = aws_kms_key.example.arn
+        }
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: TF-AZURE-1.1
+    name: "Storage Account chiffré"
+    description: "Le chiffrement doit être activé sur Azure Storage"
+    severity: HIGH
+    category: Cloud - Azure
+    benchmark: CIS Azure
+    check:
+      type: pattern
+      pattern: "enable_https_traffic_only\\s*=\\s*true"
+    remediation:
+      recommendation: "Forcez HTTPS sur Storage Accounts"
+      fix_command: |
+        resource "azurerm_storage_account" "example" {
+          enable_https_traffic_only = true
+        }
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: TF-GCP-1.1
+    name: "Chiffrement GCS activé"
+    description: "Le chiffrement doit être activé sur Google Cloud Storage"
+    severity: HIGH
+    category: Cloud - GCP
+    benchmark: CIS GCP
+    check:
+      type: pattern
+      pattern: "encryption|customer_encryption"
+    remediation:
+      recommendation: "Activez le chiffrement sur GCS"
+      fix_command: |
+        resource "google_storage_bucket" "example" {
+          encryption {
+            default_kms_key_name = google_kms_crypto_key.example.id
+          }
+        }
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: TF-GEN-1.1
+    name: "Variables sensibles marquées"
+    description: "Les variables contenant des secrets doivent être marquées comme sensibles"
+    severity: MEDIUM
+    category: Code Quality
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "sensitive\\s*=\\s*true"
+    remediation:
+      recommendation: "Marquez les variables sensibles avec sensitive = true"
+      fix_command: |
+        variable "api_key" {
+          type      = string
+          sensitive = true
+        }
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  # ── Sécurité État (State) ──────────────────────────────────────────────────
+  - id: TF-SEC-2.1
+    name: "Backend remote configuré"
+    description: "L'état Terraform doit être stocké dans un backend remote sécurisé"
+    severity: HIGH
+    category: State Security
+    benchmark: Security Best Practice
+    nist_id: "SC-28"
+    check:
+      type: pattern
+      pattern: "backend\\s+\"(s3|gcs|azurerm|remote|consul)\""
+    remediation:
+      recommendation: "Utilisez un backend remote (S3, GCS, Azure) avec chiffrement"
+      fix_command: "terraform {\n  backend \"s3\" {\n    bucket  = \"terraform-state-bucket\"\n    encrypt = true\n    key     = \"state/terraform.tfstate\"\n  }\n}"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: critical
+
+  - id: TF-SEC-2.2
+    name: "State backend chiffré"
+    description: "Le backend de l'état Terraform doit avoir le chiffrement activé"
+    severity: HIGH
+    category: State Security
+    benchmark: Security Best Practice
+    nist_id: "SC-28"
+    check:
+      type: pattern
+      pattern: "encrypt\\s*=\\s*true"
+    remediation:
+      recommendation: "Activez le chiffrement du state Terraform"
+      fix_command: "backend \"s3\" {\n  encrypt = true\n}"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: critical
+
+  - id: TF-SEC-2.3
+    name: "State locking configuré"
+    description: "Le verrouillage d'état prévient les modifications concurrentes"
+    severity: MEDIUM
+    category: State Security
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "dynamodb_table|lock_table|state_lock"
+    remediation:
+      recommendation: "Configurez le state locking avec DynamoDB ou équivalent"
+      fix_command: "backend \"s3\" {\n  dynamodb_table = \"terraform-lock\"\n}"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ── Sécurité réseau AWS ────────────────────────────────────────────────────
+  - id: TF-AWS-6.1
+    name: "VPC Flow Logs activés"
+    description: "Les VPC Flow Logs doivent être activés pour l'audit réseau"
+    severity: HIGH
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "resource\\s+\"aws_flow_log\""
+    remediation:
+      recommendation: "Activez les VPC Flow Logs"
+      fix_command: "resource \"aws_flow_log\" \"vpc\" {\n  vpc_id          = aws_vpc.main.id\n  traffic_type    = \"ALL\"\n  iam_role_arn    = aws_iam_role.flow_log.arn\n  log_destination = aws_cloudwatch_log_group.flow_log.arn\n}"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: TF-AWS-6.2
+    name: "EBS volumes chiffrés"
+    description: "Les volumes EBS doivent être chiffrés"
+    severity: HIGH
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "SC-28"
+    check:
+      type: pattern
+      pattern: "encrypted\\s*=\\s*true"
+    remediation:
+      recommendation: "Activez le chiffrement sur tous les volumes EBS"
+      fix_command: "resource \"aws_ebs_volume\" \"example\" {\n  encrypted  = true\n  kms_key_id = aws_kms_key.main.id\n}"
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: TF-AWS-6.3
+    name: "IAM politique least privilege"
+    description: "Les politiques IAM ne doivent pas utiliser * sur toutes les actions"
+    severity: CRITICAL
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "AC-6"
+    check:
+      type: pattern_absent
+      pattern: "\"Action\":\\s*\"\\*\"|actions\\s*=\\s*\\[\"\\*\"\\]"
+    remediation:
+      recommendation: "Appliquez le principe du moindre privilège dans les politiques IAM"
+      fix_command: "# Spécifiez les actions AWS exactes requises"
+    risk:
+      cvss_score: 9.5
+      exploitability: critical
+      impact: critical
+
+  - id: TF-AWS-6.4
+    name: "IAM MFA activé"
+    description: "La MFA doit être obligatoire pour les utilisateurs IAM avec accès console"
+    severity: HIGH
+    category: Cloud - AWS
+    benchmark: CIS AWS
+    nist_id: "IA-2(1)"
+    check:
+      type: pattern
+      pattern: "aws_iam_policy.*mfa|MFAAge|MultiFactorAuth"
+    remediation:
+      recommendation: "Créez une politique IAM qui force la MFA"
+      fix_command: "# Ajoutez une condition MFA dans la politique IAM:\n\"Condition\": {\"BoolIfExists\": {\"aws:MultiFactorAuthPresent\": \"true\"}}"
+    risk:
+      cvss_score: 8.5
+      exploitability: high
+      impact: critical
+
+  # ── Logging & Monitoring ───────────────────────────────────────────────────
+  - id: TF-AWS-7.1
+    name: "CloudWatch alertes configurées"
+    description: "Des alarmes CloudWatch doivent surveiller les activités critiques"
+    severity: HIGH
+    category: Monitoring
+    benchmark: CIS AWS
+    nist_id: "AU-6"
+    check:
+      type: pattern
+      pattern: "resource\\s+\"aws_cloudwatch_metric_alarm\""
+    remediation:
+      recommendation: "Créez des alarmes CloudWatch pour les activités critiques"
+      fix_command: "resource \"aws_cloudwatch_metric_alarm\" \"root_login\" {\n  alarm_name  = \"root-account-login\"\n  metric_name = \"RootAccountUsage\"\n}"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: TF-AWS-7.2
+    name: "Config AWS activé"
+    description: "AWS Config doit être activé pour la conformité continue"
+    severity: HIGH
+    category: Compliance
+    benchmark: CIS AWS
+    nist_id: "CM-6"
+    check:
+      type: pattern
+      pattern: "resource\\s+\"aws_config_configuration_recorder\""
+    remediation:
+      recommendation: "Activez AWS Config pour surveiller la conformité des ressources"
+      fix_command: "resource \"aws_config_configuration_recorder\" \"main\" {\n  name     = \"main\"\n  role_arn = aws_iam_role.config.arn\n}"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  # ── GCP avancé ─────────────────────────────────────────────────────────────
+  - id: TF-GCP-2.1
+    name: "Project Audit Logging activé"
+    description: "L'audit logging GCP doit être activé au niveau projet"
+    severity: HIGH
+    category: Cloud - GCP
+    benchmark: CIS GCP
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "google_project_iam_audit_config|audit_log_config"
+    remediation:
+      recommendation: "Activez l'audit logging sur le projet GCP"
+      fix_command: "resource \"google_project_iam_audit_config\" \"project\" {\n  project = var.project_id\n  service = \"allServices\"\n  audit_log_config {\n    log_type = \"DATA_READ\"\n  }\n}"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  # ── Azure avancé ───────────────────────────────────────────────────────────
+  - id: TF-AZURE-2.1
+    name: "Azure Security Center activé"
+    description: "Azure Security Center doit être activé et configuré"
+    severity: HIGH
+    category: Cloud - Azure
+    benchmark: CIS Azure
+    nist_id: "SI-4"
+    check:
+      type: pattern
+      pattern: "azurerm_security_center_subscription_pricing|azurerm_security_center_contact"
+    remediation:
+      recommendation: "Activez Azure Defender via Security Center"
+      fix_command: "resource \"azurerm_security_center_subscription_pricing\" \"vm\" {\n  tier          = \"Standard\"\n  resource_type = \"VirtualMachines\"\n}"
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high

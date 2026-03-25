@@ -1,0 +1,1157 @@
+# Linux/Unix System Security Rules - CIS Benchmark (ULTRA COMPLET)
+config_type: linux
+benchmark_version: "CIS Ubuntu Linux 22.04 LTS v1.0.0 + NIST + OWASP"
+last_updated: "2024-03-16"
+
+rules:
+  # ════════════════════════════════════════════════════════════════════════════
+  # SYSTÈME DE FICHIERS (Filesystem Security)
+  # ════════════════════════════════════════════════════════════════════════════
+  
+  - id: LIN-CIS-1.1
+    name: "Partition /tmp dédiée"
+    description: "Vérifier l'existence d'une partition /tmp séparée"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.2"
+    nist_id: "CM-6"
+    check:
+      type: directive
+      key: "/tmp"
+      operator: exists
+    remediation:
+      recommendation: "Créez une partition dédiée pour /tmp dans /etc/fstab"
+      fix_command: "echo 'tmpfs /tmp tmpfs defaults,nodev,nosuid,noexec 0 0' >> /etc/fstab"
+      references:
+        - "https://www.cisecurity.org/benchmark/ubuntu_linux"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-1.2
+    name: "Option nodev sur /tmp"
+    description: "L'option nodev empêche la création de fichiers spéciaux sur /tmp"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.3"
+    check:
+      type: pattern
+      pattern: "/tmp.*nodev"
+    remediation:
+      recommendation: "Ajoutez 'nodev' aux options de montage de /tmp"
+      fix_command: "mount -o remount,nodev /tmp"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-1.3
+    name: "Option nosuid sur /tmp"
+    description: "nosuid empêche l'exécution de binaires setuid/setgid depuis /tmp"
+    severity: HIGH
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.4"
+    check:
+      type: pattern
+      pattern: "/tmp.*nosuid"
+    remediation:
+      recommendation: "Ajoutez 'nosuid' aux options de /tmp"
+      fix_command: "mount -o remount,nosuid /tmp"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  - id: LIN-CIS-1.4
+    name: "Option noexec sur /tmp"
+    description: "noexec empêche l'exécution de binaires depuis /tmp"
+    severity: HIGH
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.5"
+    check:
+      type: pattern
+      pattern: "/tmp.*noexec"
+    remediation:
+      recommendation: "Ajoutez 'noexec' aux options de /tmp"
+      fix_command: "mount -o remount,noexec /tmp"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: high
+
+  - id: LIN-CIS-1.5
+    name: "Partition /var dédiée"
+    description: "/var doit être sur une partition séparée"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.6"
+    check:
+      type: directive
+      key: "/var"
+      operator: exists
+    remediation:
+      recommendation: "Créez une partition dédiée pour /var"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-1.6
+    name: "Partition /var/tmp avec restrictions"
+    description: "/var/tmp doit avoir nodev, nosuid, noexec"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.7-9"
+    check:
+      type: pattern
+      pattern: "/var/tmp.*(nodev.*nosuid.*noexec|noexec.*nosuid.*nodev)"
+    remediation:
+      recommendation: "Montez /var/tmp avec options restrictives"
+      fix_command: "mount -o remount,nodev,nosuid,noexec /var/tmp"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-1.7
+    name: "Partition /home dédiée"
+    description: "/home doit être sur une partition séparée"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.14"
+    check:
+      type: directive
+      key: "/home"
+      operator: exists
+    remediation:
+      recommendation: "Créez une partition dédiée pour /home"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-1.8
+    name: "Option nodev sur /home"
+    description: "Empêcher les fichiers spéciaux dans /home"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.15"
+    check:
+      type: pattern
+      pattern: "/home.*nodev"
+    remediation:
+      recommendation: "Ajoutez 'nodev' aux options de /home"
+      fix_command: "mount -o remount,nodev /home"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-1.9
+    name: "Systèmes de fichiers inutiles désactivés"
+    description: "cramfs, freevxfs, jffs2, hfs, hfsplus, udf doivent être désactivés"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "1.1.1"
+    check:
+      type: pattern
+      pattern: "install\\s+(cramfs|freevxfs|jffs2|hfs|hfsplus|udf)\\s+/bin/true"
+    remediation:
+      recommendation: "Désactivez les systèmes de fichiers non utilisés"
+      fix_command: |
+        echo "install cramfs /bin/true" >> /etc/modprobe.d/cramfs.conf
+        echo "install freevxfs /bin/true" >> /etc/modprobe.d/freevxfs.conf
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # RÉSEAU (Network Security)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: LIN-CIS-3.1
+    name: "IP Forwarding désactivé"
+    description: "Le routage IP doit être désactivé sauf si le système est un routeur"
+    severity: HIGH
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.1.1"
+    nist_id: "SC-7"
+    check:
+      type: directive
+      key: "net.ipv4.ip_forward"
+      value: "0"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez le forwarding IP"
+      fix_command: "sysctl -w net.ipv4.ip_forward=0 && echo 'net.ipv4.ip_forward = 0' >> /etc/sysctl.conf"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-3.2
+    name: "Send redirects désactivé"
+    description: "Les redirects ICMP doivent être désactivés"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.1.2"
+    check:
+      type: pattern
+      pattern: "net\\.ipv4\\.conf\\.(all|default)\\.send_redirects\\s*=\\s*0"
+    remediation:
+      recommendation: "Désactivez les ICMP redirects"
+      fix_command: |
+        sysctl -w net.ipv4.conf.all.send_redirects=0
+        sysctl -w net.ipv4.conf.default.send_redirects=0
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-3.3
+    name: "Source routing désactivé"
+    description: "Le source routing doit être désactivé"
+    severity: HIGH
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.1"
+    check:
+      type: pattern
+      pattern: "net\\.ipv4\\.conf\\.(all|default)\\.accept_source_route\\s*=\\s*0"
+    remediation:
+      recommendation: "Désactivez le source routing"
+      fix_command: |
+        sysctl -w net.ipv4.conf.all.accept_source_route=0
+        sysctl -w net.ipv4.conf.default.accept_source_route=0
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-3.4
+    name: "ICMP redirects rejetés"
+    description: "Les redirects ICMP entrants doivent être rejetés"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.2"
+    check:
+      type: pattern
+      pattern: "net\\.ipv4\\.conf\\.(all|default)\\.accept_redirects\\s*=\\s*0"
+    remediation:
+      recommendation: "Rejetez les ICMP redirects"
+      fix_command: |
+        sysctl -w net.ipv4.conf.all.accept_redirects=0
+        sysctl -w net.ipv4.conf.default.accept_redirects=0
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-3.5
+    name: "Secure ICMP redirects"
+    description: "Seuls les redirects ICMP sécurisés doivent être acceptés"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.3"
+    check:
+      type: pattern
+      pattern: "net\\.ipv4\\.conf\\.(all|default)\\.secure_redirects\\s*=\\s*0"
+    remediation:
+      recommendation: "Désactivez les secure redirects"
+      fix_command: "sysctl -w net.ipv4.conf.all.secure_redirects=0"
+    risk:
+      cvss_score: 4.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-3.6
+    name: "Log des packets suspects"
+    description: "Journaliser les packets avec source routing"
+    severity: LOW
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.4"
+    check:
+      type: pattern
+      pattern: "net\\.ipv4\\.conf\\.(all|default)\\.log_martians\\s*=\\s*1"
+    remediation:
+      recommendation: "Activez la journalisation des packets suspects"
+      fix_command: "sysctl -w net.ipv4.conf.all.log_martians=1"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: LIN-CIS-3.7
+    name: "Broadcast ICMP requests ignorés"
+    description: "Ignorer les ICMP echo requests broadcast"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.5"
+    check:
+      type: directive
+      key: "net.ipv4.icmp_echo_ignore_broadcasts"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Ignorez les ICMP broadcasts"
+      fix_command: "sysctl -w net.ipv4.icmp_echo_ignore_broadcasts=1"
+    risk:
+      cvss_score: 4.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-3.8
+    name: "Bogus ICMP responses ignorées"
+    description: "Ignorer les réponses ICMP invalides"
+    severity: LOW
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.6"
+    check:
+      type: directive
+      key: "net.ipv4.icmp_ignore_bogus_error_responses"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Ignorez les réponses ICMP invalides"
+      fix_command: "sysctl -w net.ipv4.icmp_ignore_bogus_error_responses=1"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: LIN-CIS-3.9
+    name: "Reverse path filtering activé"
+    description: "Le filtrage de chemin inversé protège contre le spoofing"
+    severity: HIGH
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.7"
+    check:
+      type: pattern
+      pattern: "net\\.ipv4\\.conf\\.(all|default)\\.rp_filter\\s*=\\s*1"
+    remediation:
+      recommendation: "Activez le reverse path filtering"
+      fix_command: |
+        sysctl -w net.ipv4.conf.all.rp_filter=1
+        sysctl -w net.ipv4.conf.default.rp_filter=1
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-3.10
+    name: "TCP SYN Cookies activés"
+    description: "Protection contre les attaques SYN flood"
+    severity: HIGH
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.8"
+    check:
+      type: directive
+      key: "net.ipv4.tcp_syncookies"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Activez les SYN cookies"
+      fix_command: "sysctl -w net.ipv4.tcp_syncookies=1"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-3.11
+    name: "IPv6 Router Advertisements désactivés"
+    description: "Désactiver les IPv6 RA si IPv6 n'est pas utilisé"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.2.9"
+    check:
+      type: pattern
+      pattern: "net\\.ipv6\\.conf\\.(all|default)\\.accept_ra\\s*=\\s*0"
+    remediation:
+      recommendation: "Désactivez les IPv6 RA"
+      fix_command: |
+        sysctl -w net.ipv6.conf.all.accept_ra=0
+        sysctl -w net.ipv6.conf.default.accept_ra=0
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # AUTHENTIFICATION & ACCÈS (Authentication & Access Control)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: LIN-CIS-5.1
+    name: "Complexité des mots de passe"
+    description: "Politique de complexité des mots de passe via PAM"
+    severity: HIGH
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.3.1"
+    nist_id: "IA-5(1)"
+    owasp_id: "A07:2021"
+    check:
+      type: pattern
+      pattern: "pam_pwquality|pam_cracklib|minlen"
+    remediation:
+      recommendation: "Configurez pam_pwquality avec minlen=14"
+      fix_command: "apt install libpam-pwquality && echo 'password requisite pam_pwquality.so retry=3 minlen=14' >> /etc/pam.d/common-password"
+      references:
+        - "https://www.cisecurity.org/benchmark/ubuntu_linux"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-5.2
+    name: "Expiration des mots de passe"
+    description: "PASS_MAX_DAYS doit être configuré dans login.defs"
+    severity: MEDIUM
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.4.1.1"
+    check:
+      type: directive
+      key: "PASS_MAX_DAYS"
+      operator: exists
+    remediation:
+      recommendation: "Définissez PASS_MAX_DAYS 90 dans /etc/login.defs"
+      fix_command: "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS 90/' /etc/login.defs"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-5.3
+    name: "Âge minimum des mots de passe"
+    description: "PASS_MIN_DAYS empêche les changements trop fréquents"
+    severity: LOW
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.4.1.2"
+    check:
+      type: directive
+      key: "PASS_MIN_DAYS"
+      operator: exists
+    remediation:
+      recommendation: "Définissez PASS_MIN_DAYS 1"
+      fix_command: "sed -i 's/^PASS_MIN_DAYS.*/PASS_MIN_DAYS 1/' /etc/login.defs"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: LIN-CIS-5.4
+    name: "Avertissement d'expiration"
+    description: "PASS_WARN_AGE avertit avant expiration"
+    severity: LOW
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.4.1.3"
+    check:
+      type: directive
+      key: "PASS_WARN_AGE"
+      operator: exists
+    remediation:
+      recommendation: "Définissez PASS_WARN_AGE 7"
+      fix_command: "sed -i 's/^PASS_WARN_AGE.*/PASS_WARN_AGE 7/' /etc/login.defs"
+    risk:
+      cvss_score: 2.0
+      exploitability: low
+      impact: low
+
+  - id: LIN-CIS-5.5
+    name: "Verrouillage de compte après échecs"
+    description: "pam_faillock ou pam_tally2 pour verrouiller après échecs"
+    severity: HIGH
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.3.2"
+    check:
+      type: pattern
+      pattern: "pam_faillock|pam_tally2"
+    remediation:
+      recommendation: "Configurez le verrouillage après 5 échecs"
+      fix_command: "echo 'auth required pam_faillock.so deny=5 unlock_time=900' >> /etc/pam.d/common-auth"
+    risk:
+      cvss_score: 6.5
+      exploitability: high
+      impact: medium
+
+  - id: LIN-CIS-5.6
+    name: "Historique des mots de passe"
+    description: "remember option pour empêcher la réutilisation"
+    severity: MEDIUM
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.3.3"
+    check:
+      type: pattern
+      pattern: "pam_unix\\.so.*remember=\\d+"
+    remediation:
+      recommendation: "Empêchez la réutilisation des 5 derniers mots de passe"
+      fix_command: "echo 'password required pam_unix.so remember=5' >> /etc/pam.d/common-password"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-5.7
+    name: "Umask par défaut restrictif"
+    description: "umask doit être 027 ou 077"
+    severity: MEDIUM
+    category: Accès
+    benchmark: CIS
+    cis_id: "5.4.4"
+    check:
+      type: pattern
+      pattern: "umask\\s+(027|077)"
+    remediation:
+      recommendation: "Définissez umask 027 dans /etc/profile"
+      fix_command: "echo 'umask 027' >> /etc/profile"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-5.8
+    name: "Timeout de session inactif"
+    description: "TMOUT pour fermer les sessions inactives"
+    severity: MEDIUM
+    category: Accès
+    benchmark: CIS
+    cis_id: "5.4.5"
+    check:
+      type: directive
+      key: "TMOUT"
+      operator: exists
+    remediation:
+      recommendation: "Définissez un timeout de 900 secondes (15 min)"
+      fix_command: "echo 'TMOUT=900' >> /etc/profile.d/timeout.sh"
+    risk:
+      cvss_score: 4.5
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # AUDIT & JOURNALISATION (Auditing)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: LIN-CIS-6.1
+    name: "Service d'audit activé"
+    description: "Le service auditd doit être activé et en fonctionnement"
+    severity: HIGH
+    category: Audit
+    benchmark: CIS
+    cis_id: "4.1.1.1"
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "auditd|audit"
+    remediation:
+      recommendation: "Installez et activez auditd"
+      fix_command: "apt install auditd && systemctl enable --now auditd"
+      references:
+        - "https://linux-audit.com/"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  - id: LIN-CIS-6.2
+    name: "Audit des changements de date/heure"
+    description: "Auditer les modifications date/heure"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    cis_id: "4.1.3"
+    check:
+      type: pattern
+      pattern: "-a always,exit -F arch=b64 -S adjtimex"
+    remediation:
+      recommendation: "Ajoutez des règles d'audit pour date/heure"
+      fix_command: |
+        echo '-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change' >> /etc/audit/rules.d/time-change.rules
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-6.3
+    name: "Audit des modifications réseau"
+    description: "Auditer les changements de configuration réseau"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    cis_id: "4.1.4"
+    check:
+      type: pattern
+      pattern: "-w /etc/issue -p wa"
+    remediation:
+      recommendation: "Auditez les modifications réseau"
+      fix_command: |
+        echo '-w /etc/issue -p wa -k system-locale' >> /etc/audit/rules.d/network.rules
+        echo '-w /etc/issue.net -p wa -k system-locale' >> /etc/audit/rules.d/network.rules
+        echo '-w /etc/hosts -p wa -k system-locale' >> /etc/audit/rules.d/network.rules
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # NOYAU & PROTECTIONS (Kernel Hardening)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: LIN-CIS-7.1
+    name: "Protection ASLR activée"
+    description: "ASLR rend l'exploitation de failles mémoire plus difficile"
+    severity: HIGH
+    category: Noyau
+    benchmark: CIS
+    cis_id: "1.5.2"
+    check:
+      type: directive
+      key: "kernel.randomize_va_space"
+      value: "2"
+      operator: equals
+    remediation:
+      recommendation: "Activez ASLR au niveau 2"
+      fix_command: "sysctl -w kernel.randomize_va_space=2"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-7.2
+    name: "Core dumps restreints"
+    description: "Les core dumps doivent être limités"
+    severity: MEDIUM
+    category: Noyau
+    benchmark: CIS
+    cis_id: "1.5.1"
+    check:
+      type: pattern
+      pattern: "\\*\\s+hard\\s+core\\s+0"
+    remediation:
+      recommendation: "Désactivez les core dumps"
+      fix_command: "echo '* hard core 0' >> /etc/security/limits.conf && sysctl -w fs.suid_dumpable=0"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-7.3
+    name: "ExecShield activé"
+    description: "Protection contre les buffer overflows"
+    severity: HIGH
+    category: Noyau
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "kernel.exec-shield"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Activez ExecShield"
+      fix_command: "sysctl -w kernel.exec-shield=1"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-7.4
+    name: "Kernel pointer exposure restreint"
+    description: "Empêcher l'exposition des pointeurs kernel"
+    severity: MEDIUM
+    category: Noyau
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "kernel.kptr_restrict"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Restreignez l'accès aux pointeurs kernel"
+      fix_command: "sysctl -w kernel.kptr_restrict=1"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # SERVICES (Services Security)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: LIN-CIS-2.1
+    name: "Services inutiles désactivés"
+    description: "Les services dangereux (telnet, rsh, rlogin) ne doivent pas être actifs"
+    severity: HIGH
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.20"
+    check:
+      type: pattern_absent
+      pattern: "telnet|rlogin|rsh-server"
+    remediation:
+      recommendation: "Désactivez les services non essentiels"
+      fix_command: "systemctl disable --now telnet rsh rlogin 2>/dev/null"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-2.2
+    name: "Service X11 désactivé"
+    description: "X Window System ne doit pas être actif sur un serveur"
+    severity: MEDIUM
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.2"
+    check:
+      type: pattern_absent
+      pattern: "xserver-xorg|gdm|kdm"
+    remediation:
+      recommendation: "Désinstallez X11 sur les serveurs"
+      fix_command: "apt remove xserver-xorg* -y"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-2.3
+    name: "NFS et RPC désactivés"
+    description: "NFS/RPC ne doivent pas être actifs sauf besoin"
+    severity: MEDIUM
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.7"
+    check:
+      type: pattern_absent
+      pattern: "nfs-kernel-server|rpcbind"
+    remediation:
+      recommendation: "Désactivez NFS si non utilisé"
+      fix_command: "systemctl disable --now nfs-kernel-server rpcbind"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-2.4
+    name: "SNMP désactivé"
+    description: "SNMP doit être désactivé ou sécurisé (SNMPv3)"
+    severity: MEDIUM
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.14"
+    check:
+      type: pattern_absent
+      pattern: "snmpd"
+    remediation:
+      recommendation: "Désactivez SNMP ou passez à SNMPv3"
+      fix_command: "systemctl disable --now snmpd"
+    risk:
+      cvss_score: 6.5
+      exploitability: high
+      impact: medium
+
+  - id: LIN-CIS-2.5
+    name: "Services mail sécurisés"
+    description: "Si mail actif, doit écouter sur localhost uniquement"
+    severity: MEDIUM
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.15"
+    check:
+      type: pattern
+      pattern: "inet_interfaces\\s*=\\s*localhost"
+    remediation:
+      recommendation: "Restreignez le serveur mail à localhost"
+      fix_command: "postconf -e 'inet_interfaces = localhost'"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ── Services & Daemons supplémentaires ────────────────────────────────────
+  - id: LIN-CIS-2.6
+    name: "NFS Server désactivé"
+    description: "Le service NFS ne doit pas être actif sauf si requis"
+    severity: HIGH
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.7"
+    check:
+      type: pattern_absent
+      pattern: "nfs-server|nfsd|rpcbind"
+    remediation:
+      recommendation: "Désactivez le serveur NFS"
+      fix_command: "systemctl disable --now nfs-server rpcbind"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: LIN-CIS-2.7
+    name: "FTP Server désactivé"
+    description: "FTP transmet les données en clair - doit être désactivé"
+    severity: CRITICAL
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.9"
+    check:
+      type: pattern_absent
+      pattern: "vsftpd|proftpd|pure-ftpd|ftpd"
+    remediation:
+      recommendation: "Désactivez FTP et utilisez SFTP à la place"
+      fix_command: "systemctl disable --now vsftpd"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: LIN-CIS-2.8
+    name: "Telnet désactivé"
+    description: "Telnet transmet les données en clair - doit être désactivé"
+    severity: CRITICAL
+    category: Services
+    benchmark: CIS
+    cis_id: "2.2.3"
+    check:
+      type: pattern_absent
+      pattern: "telnet|telnetd|in.telnetd"
+    remediation:
+      recommendation: "Désactivez Telnet et utilisez SSH"
+      fix_command: "systemctl disable --now telnet.socket"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: LIN-CIS-2.9
+    name: "SNMP service sécurisé"
+    description: "SNMP v1/v2 avec communautés par défaut doit être désactivé"
+    severity: HIGH
+    category: Services
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "community\\s+(public|private)|rocommunity\\s+public|rwcommunity"
+    remediation:
+      recommendation: "Désactivez SNMP ou migrez vers SNMPv3 avec authentification"
+      fix_command: "systemctl disable --now snmpd"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  # ── Umask & Permissions ────────────────────────────────────────────────────
+  - id: LIN-SEC-001
+    name: "Umask restrictif configuré"
+    description: "L'umask par défaut doit être 027 ou plus restrictif"
+    severity: MEDIUM
+    category: Permissions
+    benchmark: CIS
+    cis_id: "5.4.5"
+    nist_id: "AC-3"
+    check:
+      type: pattern
+      pattern: "UMASK\\s+0[027][27]|umask\\s+0[027][27]"
+    remediation:
+      recommendation: "Définissez umask à 027 dans /etc/login.defs et /etc/bashrc"
+      fix_command: "sed -i 's/^UMASK.*/UMASK 027/' /etc/login.defs"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-SEC-002
+    name: "Permissions /etc/passwd correctes"
+    description: "Le fichier /etc/passwd doit avoir les permissions 644"
+    severity: HIGH
+    category: Permissions
+    benchmark: CIS
+    nist_id: "AC-3"
+    check:
+      type: context
+      key: file_permissions
+      value: "644"
+      operator: equals
+    remediation:
+      recommendation: "Appliquez les permissions correctes sur /etc/passwd"
+      fix_command: "chmod 644 /etc/passwd && chown root:root /etc/passwd"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: LIN-SEC-003
+    name: "Permissions /etc/shadow correctes"
+    description: "Le fichier /etc/shadow doit avoir les permissions 640 ou moins"
+    severity: CRITICAL
+    category: Permissions
+    benchmark: CIS
+    nist_id: "IA-5"
+    check:
+      type: context
+      key: file_permissions
+      value: "640"
+      operator: equals
+    remediation:
+      recommendation: "Appliquez les permissions restrictives sur /etc/shadow"
+      fix_command: "chmod 640 /etc/shadow && chown root:shadow /etc/shadow"
+    risk:
+      cvss_score: 9.1
+      exploitability: high
+      impact: critical
+
+  # ── Sudo & Comptes ─────────────────────────────────────────────────────────
+  - id: LIN-CIS-8.1
+    name: "Sudo configuré correctement"
+    description: "Les règles sudo doivent éviter NOPASSWD et ALL:ALL non contrôlé"
+    severity: CRITICAL
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.3.5"
+    nist_id: "AC-6"
+    check:
+      type: pattern_absent
+      pattern: "NOPASSWD:\\s*ALL|ALL\\s*=\\s*\\(ALL\\)\\s*ALL"
+    remediation:
+      recommendation: "Limitez les droits sudo - évitez NOPASSWD ALL"
+      fix_command: "visudo # Modifiez les règles pour être granulaires"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: LIN-CIS-8.2
+    name: "Comptes sans mot de passe désactivés"
+    description: "Aucun compte actif ne doit avoir un mot de passe vide"
+    severity: CRITICAL
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.4.2"
+    nist_id: "IA-5"
+    check:
+      type: pattern_absent
+      pattern: "^[^:]+::"
+    remediation:
+      recommendation: "Vérifiez et désactivez les comptes sans mot de passe"
+      fix_command: "passwd -l <username> # Verrouille le compte"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: LIN-CIS-8.3
+    name: "Compte root verrouillé"
+    description: "Le compte root doit avoir un shell non-interactif ou être verrouillé"
+    severity: HIGH
+    category: Authentification
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "root.*nologin|root.*false|root:!|root:\\*"
+    remediation:
+      recommendation: "Verrouillez le compte root pour la connexion directe"
+      fix_command: "passwd -l root"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: high
+
+  # ── Journalisation avancée ─────────────────────────────────────────────────
+  - id: LIN-CIS-9.1
+    name: "Rsyslog configuré"
+    description: "Le service rsyslog doit être actif et configurer un syslog centralisé"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    cis_id: "4.2.1.1"
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "rsyslog|syslogd|@[0-9]|@@"
+    remediation:
+      recommendation: "Configurez rsyslog et exportez vers un serveur syslog centralisé"
+      fix_command: "*.* @logserver:514"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-9.2
+    name: "Journald stockage persistant"
+    description: "Les journaux systemd doivent être persistants"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "Storage=persistent|Storage=auto"
+    remediation:
+      recommendation: "Configurez Storage=persistent dans /etc/systemd/journald.conf"
+      fix_command: "sed -i 's/#Storage=.*/Storage=persistent/' /etc/systemd/journald.conf"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: LIN-CIS-9.3
+    name: "Règles d'audit pour sudo"
+    description: "Les activités sudo doivent être auditées"
+    severity: HIGH
+    category: Audit
+    benchmark: CIS
+    cis_id: "4.1.11"
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "-w /usr/bin/sudo|-w /etc/sudoers|-a.*sudo"
+    remediation:
+      recommendation: "Ajoutez des règles auditd pour surveiller l'utilisation de sudo"
+      fix_command: "echo '-w /usr/bin/sudo -p x -k privileged' >> /etc/audit/rules.d/audit.rules"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  # ── Noyau & Protections ────────────────────────────────────────────────────
+  - id: LIN-CIS-10.1
+    name: "SYN cookies activés"
+    description: "La protection SYN cookie prévient les attaques SYN flood"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.3.8"
+    check:
+      type: directive
+      key: "net.ipv4.tcp_syncookies"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Activez la protection SYN cookie"
+      fix_command: "sysctl -w net.ipv4.tcp_syncookies=1"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-10.2
+    name: "ICMP redirects désactivés"
+    description: "Les redirections ICMP peuvent être utilisées pour des attaques MITM"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.3.2"
+    nist_id: "SC-7"
+    check:
+      type: directive
+      key: "net.ipv4.conf.all.accept_redirects"
+      value: "0"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez l'acceptation des redirections ICMP"
+      fix_command: "sysctl -w net.ipv4.conf.all.accept_redirects=0"
+    risk:
+      cvss_score: 5.9
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-CIS-10.3
+    name: "Source routing désactivé"
+    description: "Le source routing permet à un attaquant de contrôler le chemin des paquets"
+    severity: HIGH
+    category: Réseau
+    benchmark: CIS
+    cis_id: "3.3.1"
+    check:
+      type: directive
+      key: "net.ipv4.conf.all.accept_source_route"
+      value: "0"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez le source routing"
+      fix_command: "sysctl -w net.ipv4.conf.all.accept_source_route=0"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: LIN-CIS-10.4
+    name: "Bogus ICMP désactivés"
+    description: "Ignorer les réponses ICMP anormales renforce la sécurité réseau"
+    severity: LOW
+    category: Réseau
+    benchmark: CIS
+    check:
+      type: directive
+      key: "net.ipv4.icmp_ignore_bogus_error_responses"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Ignorez les réponses ICMP bogus"
+      fix_command: "sysctl -w net.ipv4.icmp_ignore_bogus_error_responses=1"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: LIN-SEC-004
+    name: "Core dumps désactivés"
+    description: "Les core dumps peuvent exposer des données sensibles en mémoire"
+    severity: MEDIUM
+    category: Noyau
+    benchmark: CIS
+    cis_id: "1.5.1"
+    check:
+      type: directive
+      key: "fs.suid_dumpable"
+      value: "0"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez les core dumps SUID"
+      fix_command: "sysctl -w fs.suid_dumpable=0"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: LIN-SEC-005
+    name: "ExecShield activé"
+    description: "ExecShield protège contre les débordements de tampon"
+    severity: HIGH
+    category: Noyau
+    benchmark: CIS
+    check:
+      type: directive
+      key: "kernel.exec-shield"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Activez ExecShield pour la protection contre les buffer overflows"
+      fix_command: "sysctl -w kernel.exec-shield=1"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high

@@ -1,0 +1,415 @@
+# Container/Docker Security Rules - CIS Docker Benchmark v1.5.0
+config_type: container
+benchmark_version: "CIS Docker Benchmark v1.5.0"
+last_updated: "2024-03-16"
+
+rules:
+
+  # ── Image & Utilisateur ────────────────────────────────────────────────────
+  - id: CTR-CIS-1.1
+    name: "Utilisateur non-root"
+    description: "Le conteneur ne doit pas s'exécuter en tant que root"
+    severity: CRITICAL
+    category: Image
+    benchmark: CIS
+    cis_id: "4.1"
+    nist_id: "AC-6"
+    check:
+      type: directive
+      key: "USER"
+      operator: exists
+    remediation:
+      recommendation: "Créez un utilisateur dédié dans le Dockerfile"
+      fix_command: "RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser\nUSER appuser"
+    risk:
+      cvss_score: 9.0
+      exploitability: critical
+      impact: critical
+
+  - id: CTR-SEC-002
+    name: "Image de base épinglée"
+    description: "L'image de base doit utiliser un digest ou tag de version spécifique"
+    severity: HIGH
+    category: Image
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "FROM\\s+\\S+:latest\\s*$|FROM\\s+[a-zA-Z][a-zA-Z0-9_-]*\\s*$"
+    remediation:
+      recommendation: "Utilisez un tag de version spécifique (ex: python:3.11-slim)"
+      fix_command: "FROM python:3.11.4-slim"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: CTR-SEC-003
+    name: "Image de base officielle"
+    description: "Utiliser des images de base officielles ou validées"
+    severity: HIGH
+    category: Image
+    benchmark: Security Best Practice
+    owasp_id: "A06:2021"
+    check:
+      type: pattern_absent
+      pattern: "FROM\\s+[^/]+/[^:]+\\s*(#.*)?$"
+    remediation:
+      recommendation: "Privilégiez les images officielles Docker Hub ou images internes validées"
+      fix_command: "FROM python:3.11-slim  # Image officielle"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: CTR-SEC-004
+    name: "Multi-stage build recommandé"
+    description: "Les builds multi-stage réduisent la surface d'attaque de l'image finale"
+    severity: LOW
+    category: Image
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "FROM\\s+\\S+.*AS\\s+\\S+"
+    remediation:
+      recommendation: "Utilisez des builds multi-stage pour réduire la taille de l'image"
+      fix_command: "FROM node:18 AS builder\n# ...\nFROM node:18-slim AS runtime"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  # ── Mode Privilégié & Capacités ────────────────────────────────────────────
+  - id: CTR-CIS-1.2
+    name: "Mode privilégié désactivé"
+    description: "Le mode privileged accorde toutes les capacités noyau au conteneur"
+    severity: CRITICAL
+    category: Isolation
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "privileged:\\s*true|--privileged"
+    remediation:
+      recommendation: "Supprimez privileged: true et utilisez les capabilities nécessaires uniquement"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: CTR-SEC-005
+    name: "Capabilities Linux supprimées"
+    description: "Toutes les capacités Linux inutiles doivent être supprimées"
+    severity: HIGH
+    category: Isolation
+    benchmark: CIS
+    cis_id: "5.3"
+    nist_id: "AC-6"
+    check:
+      type: pattern
+      pattern: "cap_drop:\\s*-\\s*ALL|--cap-drop=ALL"
+    remediation:
+      recommendation: "Supprimez toutes les capacités et ajoutez uniquement celles nécessaires"
+      fix_command: "cap_drop:\n  - ALL\ncap_add:\n  - NET_BIND_SERVICE"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: CTR-SEC-006
+    name: "Capabilities dangereuses interdites"
+    description: "CAP_SYS_ADMIN, CAP_NET_ADMIN et autres capacités dangereuses interdites"
+    severity: CRITICAL
+    category: Isolation
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "CAP_SYS_ADMIN|CAP_NET_ADMIN|CAP_SYS_PTRACE|CAP_SYS_MODULE"
+    remediation:
+      recommendation: "Supprimez les capacités dangereuses de la configuration"
+    risk:
+      cvss_score: 9.5
+      exploitability: critical
+      impact: critical
+
+  # ── Secrets & Variables d'environnement ───────────────────────────────────
+  - id: CTR-CIS-2.1
+    name: "Secrets non exposés en variables"
+    description: "Mots de passe et clés API ne doivent pas être en clair dans ENV"
+    severity: CRITICAL
+    category: Secrets
+    benchmark: CIS
+    owasp_id: "A02:2021"
+    check:
+      type: pattern_absent
+      pattern: "(PASSWORD|SECRET|API_KEY|TOKEN|PRIVATE_KEY)\\s*=\\s*['\"]?[a-zA-Z0-9+/=_-]{8,}"
+    remediation:
+      recommendation: "Utilisez Docker Secrets, HashiCorp Vault ou variables au runtime"
+      fix_command: "# Dans docker-compose.yml:\nsecrets:\n  db_password:\n    file: ./secrets/db_password.txt"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: CTR-SEC-007
+    name: "ARG ne contient pas de secrets"
+    description: "Les ARG de build ne doivent pas contenir de secrets (visibles dans les layers)"
+    severity: HIGH
+    category: Secrets
+    benchmark: Security Best Practice
+    owasp_id: "A02:2021"
+    check:
+      type: pattern_absent
+      pattern: "ARG\\s+(PASSWORD|SECRET|API_KEY|TOKEN|PRIVATE_KEY)"
+    remediation:
+      recommendation: "Ne passez jamais de secrets via ARG - utilisez des secrets Docker au runtime"
+    risk:
+      cvss_score: 8.5
+      exploitability: high
+      impact: critical
+
+  # ── Réseau ─────────────────────────────────────────────────────────────────
+  - id: CTR-CIS-3.1
+    name: "Mode réseau host désactivé"
+    description: "network_mode: host supprime l'isolation réseau du conteneur"
+    severity: HIGH
+    category: Réseau
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "network_mode:\\s*host|--network=host"
+    remediation:
+      recommendation: "Utilisez le mode bridge par défaut et exposez uniquement les ports nécessaires"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: CTR-SEC-008
+    name: "Ports exposés minimaux"
+    description: "Seuls les ports strictement nécessaires doivent être exposés"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "ports:\\s*-\\s*\"?0\\.0\\.0\\.0|ports:\\s*-\\s*\"?\\*:"
+    remediation:
+      recommendation: "Bind les ports sur des interfaces spécifiques (127.0.0.1)"
+      fix_command: "ports:\n  - '127.0.0.1:8080:8080'"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  # ── Système de fichiers ────────────────────────────────────────────────────
+  - id: CTR-CIS-4.1
+    name: "Filesystem en lecture seule"
+    description: "Le filesystem racine doit être monté en lecture seule"
+    severity: MEDIUM
+    category: Système de fichiers
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "read_only:\\s*true|--read-only"
+    remediation:
+      recommendation: "Montez le filesystem en lecture seule et utilisez des volumes pour les données"
+      fix_command: "read_only: true\ntmpfs:\n  - /tmp"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: CTR-SEC-009
+    name: "Volumes non montés depuis la racine"
+    description: "Les volumes ne doivent pas monter / ou /etc depuis l'hôte"
+    severity: CRITICAL
+    category: Système de fichiers
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "volumes:.*-\\s*['\"]?/:['\"]?|volumes:.*-\\s*['\"]?/etc:['\"]?"
+    remediation:
+      recommendation: "Ne montez jamais la racine ou /etc de l'hôte dans un conteneur"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: CTR-SEC-010
+    name: "Socket Docker non monté"
+    description: "Le socket Docker ne doit pas être monté dans un conteneur"
+    severity: CRITICAL
+    category: Système de fichiers
+    benchmark: CIS
+    cis_id: "5.31"
+    check:
+      type: pattern_absent
+      pattern: "/var/run/docker.sock"
+    remediation:
+      recommendation: "Ne montez jamais le socket Docker - cela donne un accès root complet à l'hôte"
+    risk:
+      cvss_score: 10.0
+      exploitability: critical
+      impact: critical
+
+  # ── Monitoring & Santé ─────────────────────────────────────────────────────
+  - id: CTR-SEC-001
+    name: "HEALTHCHECK configuré"
+    description: "Un healthcheck doit être défini pour la surveillance et la haute disponibilité"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: CIS
+    cis_id: "4.6"
+    check:
+      type: pattern
+      pattern: "HEALTHCHECK|healthcheck:"
+    remediation:
+      recommendation: "Ajoutez une instruction HEALTHCHECK au Dockerfile"
+      fix_command: "HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD curl -f http://localhost:8080/health || exit 1"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: medium
+
+  - id: CTR-SEC-011
+    name: "Restart policy configurée"
+    description: "Une politique de redémarrage doit être configurée"
+    severity: LOW
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "restart:\\s*(always|unless-stopped|on-failure)"
+    remediation:
+      recommendation: "Configurez une politique de redémarrage appropriée"
+      fix_command: "restart: unless-stopped"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  # ── Ressources ─────────────────────────────────────────────────────────────
+  - id: CTR-SEC-012
+    name: "Limites mémoire configurées"
+    description: "Des limites de mémoire doivent être définies pour prévenir les DoS"
+    severity: MEDIUM
+    category: Ressources
+    benchmark: CIS
+    cis_id: "5.10"
+    check:
+      type: pattern
+      pattern: "mem_limit:|memory:|--memory"
+    remediation:
+      recommendation: "Configurez des limites de mémoire pour éviter les abus de ressources"
+      fix_command: "mem_limit: 512m\nmemswap_limit: 512m"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: CTR-SEC-013
+    name: "Limites CPU configurées"
+    description: "Des limites de CPU doivent être définies"
+    severity: LOW
+    category: Ressources
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "cpus:|cpu_quota:|--cpus"
+    remediation:
+      recommendation: "Configurez des limites CPU"
+      fix_command: "cpus: '0.5'"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: low
+
+  # ── Logging ────────────────────────────────────────────────────────────────
+  - id: CTR-SEC-014
+    name: "Driver de logs configuré"
+    description: "Les logs du conteneur doivent être collectés et centralisés"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "logging:|log-driver|log_driver"
+    remediation:
+      recommendation: "Configurez un driver de logs pour centraliser les journaux"
+      fix_command: "logging:\n  driver: syslog\n  options:\n    syslog-address: 'udp://logserver:514'"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  # ── Configuration Compose ──────────────────────────────────────────────────
+  - id: CTR-SEC-015
+    name: "Version Compose récente"
+    description: "Utiliser une version récente du format docker-compose"
+    severity: LOW
+    category: Configuration
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "version:\\s*['\"]?[3-9]"
+    remediation:
+      recommendation: "Utilisez la version 3.x ou supérieure de docker-compose"
+      fix_command: "version: '3.8'"
+    risk:
+      cvss_score: 2.5
+      exploitability: low
+      impact: low
+
+  - id: CTR-SEC-016
+    name: "no-new-privileges activé"
+    description: "Empêche les conteneurs d'acquérir de nouveaux privilèges"
+    severity: HIGH
+    category: Isolation
+    benchmark: CIS
+    cis_id: "5.25"
+    nist_id: "AC-6"
+    check:
+      type: pattern
+      pattern: "no-new-privileges:\\s*true|--security-opt.*no-new-privileges"
+    remediation:
+      recommendation: "Activez no-new-privileges pour prévenir l'escalade de privilèges"
+      fix_command: "security_opt:\n  - no-new-privileges:true"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: critical
+
+  - id: CTR-SEC-017
+    name: "Seccomp profile configuré"
+    description: "Un profil seccomp doit limiter les appels système disponibles"
+    severity: MEDIUM
+    category: Isolation
+    benchmark: CIS
+    cis_id: "5.21"
+    check:
+      type: pattern
+      pattern: "seccomp|security_opt.*seccomp"
+    remediation:
+      recommendation: "Configurez un profil seccomp pour limiter les appels système"
+      fix_command: "security_opt:\n  - seccomp:./seccomp-profile.json"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  - id: CTR-SEC-018
+    name: "AppArmor/SELinux configuré"
+    description: "Un profil AppArmor ou SELinux doit être appliqué"
+    severity: MEDIUM
+    category: Isolation
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "apparmor|selinux"
+    remediation:
+      recommendation: "Configurez AppArmor ou SELinux pour un contrôle d'accès obligatoire"
+      fix_command: "security_opt:\n  - apparmor:docker-default"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: high

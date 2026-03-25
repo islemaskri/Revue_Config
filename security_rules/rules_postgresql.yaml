@@ -1,0 +1,786 @@
+# PostgreSQL Security Rules - CIS Benchmark + OWASP + NIST (ULTRA COMPLET)
+config_type: postgresql
+benchmark_version: "CIS PostgreSQL 15 Benchmark v1.0 + OWASP + NIST"
+last_updated: "2024-03-16"
+
+rules:
+  # ════════════════════════════════════════════════════════════════════════════
+  # RÉSEAU & CONNEXIONS (Network Security)
+  # ════════════════════════════════════════════════════════════════════════════
+  
+  - id: PG-CIS-1.1
+    name: "Écoute réseau restreinte"
+    description: "PostgreSQL ne doit écouter que sur localhost sauf si nécessaire"
+    severity: CRITICAL
+    category: Réseau
+    benchmark: CIS
+    cis_id: "2.1"
+    nist_id: "SC-7"
+    check:
+      type: directive
+      key: "listen_addresses"
+      value: "'localhost'"
+      operator: equals
+    remediation:
+      recommendation: "Restreignez listen_addresses à localhost ou IPs spécifiques"
+      fix_command: "listen_addresses = 'localhost'"
+      references:
+        - "https://www.postgresql.org/docs/current/runtime-config-connection.html"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: PG-CIS-1.2
+    name: "Port non-standard"
+    description: "Utiliser un port différent de 5432 ajoute de la sécurité par obscurité"
+    severity: LOW
+    category: Réseau
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "port"
+      value: "5432"
+      operator: not_equals
+    remediation:
+      recommendation: "Changez le port par défaut (ex: 5433, 15432)"
+      fix_command: "port = 15432"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: PG-CIS-1.3
+    name: "Limite de connexions maximales"
+    description: "max_connections doit être défini pour éviter l'épuisement des ressources"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: CIS
+    nist_id: "SC-5"
+    check:
+      type: directive
+      key: "max_connections"
+      operator: exists
+    remediation:
+      recommendation: "Définissez max_connections selon la capacité (ex: 100, 200)"
+      fix_command: "max_connections = 100"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: PG-CIS-1.4
+    name: "Timeout de connexion"
+    description: "timeout d'authentification pour éviter les connexions suspendues"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "authentication_timeout"
+      operator: exists
+    remediation:
+      recommendation: "Définissez un timeout d'authentification (ex: 30s, 1min)"
+      fix_command: "authentication_timeout = '30s'"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # CHIFFREMENT & SSL/TLS (Encryption)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-CIS-2.1
+    name: "Connexions SSL activées"
+    description: "Les connexions SSL doivent être activées"
+    severity: CRITICAL
+    category: Chiffrement
+    benchmark: CIS
+    cis_id: "3.1"
+    nist_id: "SC-8"
+    owasp_id: "A02:2021"
+    check:
+      type: directive
+      key: "ssl"
+      value: "on"
+      operator: equals
+    remediation:
+      recommendation: "Activez SSL dans postgresql.conf"
+      fix_command: "ssl = on"
+      references:
+        - "https://www.postgresql.org/docs/current/ssl-tcp.html"
+    risk:
+      cvss_score: 9.0
+      exploitability: critical
+      impact: critical
+
+  - id: PG-CIS-2.2
+    name: "Certificats SSL configurés"
+    description: "Les chemins des certificats SSL doivent être définis"
+    severity: HIGH
+    category: Chiffrement
+    benchmark: CIS
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "ssl_cert_file|ssl_key_file|ssl_ca_file"
+    remediation:
+      recommendation: "Configurez les certificats SSL"
+      fix_command: |
+        ssl_cert_file = '/etc/postgresql/server.crt'
+        ssl_key_file = '/etc/postgresql/server.key'
+        ssl_ca_file = '/etc/postgresql/ca.crt'
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: PG-CIS-2.3
+    name: "Protocoles TLS modernes"
+    description: "Seuls TLS 1.2 et 1.3 doivent être autorisés"
+    severity: HIGH
+    category: Chiffrement
+    benchmark: Security Best Practice
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "ssl_min_protocol_version\\s*=\\s*'TLSv1\\.[23]'"
+    remediation:
+      recommendation: "Forcez TLS 1.2 ou supérieur"
+      fix_command: "ssl_min_protocol_version = 'TLSv1.2'"
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: PG-CIS-2.4
+    name: "Suites de chiffrement fortes"
+    description: "Configurez des ciphers robustes pour SSL"
+    severity: MEDIUM
+    category: Chiffrement
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "ssl_ciphers"
+      operator: exists
+    remediation:
+      recommendation: "Définissez des ciphers forts"
+      fix_command: "ssl_ciphers = 'HIGH:!aNULL:!MD5:!3DES'"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # AUDIT & JOURNALISATION (Logging & Auditing)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-CIS-3.1
+    name: "Journalisation des connexions"
+    description: "Les connexions doivent être journalisées"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    cis_id: "4.1"
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: "log_connections"
+      value: "on"
+      operator: equals
+    remediation:
+      recommendation: "Activez log_connections"
+      fix_command: "log_connections = on"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: PG-CIS-3.2
+    name: "Journalisation des déconnexions"
+    description: "Les déconnexions doivent être journalisées"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    cis_id: "4.2"
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: "log_disconnections"
+      value: "on"
+      operator: equals
+    remediation:
+      recommendation: "Activez log_disconnections"
+      fix_command: "log_disconnections = on"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: PG-CIS-3.3
+    name: "Niveau de journalisation détaillé"
+    description: "log_statement doit capturer les commandes DDL au minimum"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "log_statement\\s*=\\s*'(ddl|mod|all)'"
+    remediation:
+      recommendation: "Journalisez au minimum les DDL (CREATE, ALTER, DROP)"
+      fix_command: "log_statement = 'ddl'"
+    risk:
+      cvss_score: 5.5
+      exploitability: low
+      impact: medium
+
+  - id: PG-CIS-3.4
+    name: "Journalisation des requêtes lentes"
+    description: "log_min_duration_statement doit être défini pour détecter les problèmes"
+    severity: LOW
+    category: Audit
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "log_min_duration_statement"
+      operator: exists
+    remediation:
+      recommendation: "Journalisez les requêtes >1000ms"
+      fix_command: "log_min_duration_statement = 1000"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: PG-CIS-3.5
+    name: "Rotation des logs"
+    description: "La rotation automatique des logs doit être activée"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    check:
+      type: directive
+      key: "log_rotation_age"
+      operator: exists
+    remediation:
+      recommendation: "Activez la rotation quotidienne des logs"
+      fix_command: "log_rotation_age = 1d"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: medium
+
+  - id: PG-CIS-3.6
+    name: "Destination des logs"
+    description: "Les logs doivent être écrits dans des fichiers et non stderr"
+    severity: LOW
+    category: Audit
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "log_destination\\s*=\\s*'.*csvlog.*'|logging_collector\\s*=\\s*on"
+    remediation:
+      recommendation: "Activez logging_collector et csvlog"
+      fix_command: |
+        logging_collector = on
+        log_destination = 'csvlog'
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: PG-CIS-3.7
+    name: "Journalisation des checkpoints"
+    description: "Les checkpoints doivent être journalisés pour le monitoring"
+    severity: LOW
+    category: Audit
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "log_checkpoints"
+      value: "on"
+      operator: equals
+    remediation:
+      recommendation: "Activez la journalisation des checkpoints"
+      fix_command: "log_checkpoints = on"
+    risk:
+      cvss_score: 2.0
+      exploitability: low
+      impact: low
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # AUTHENTIFICATION & CONTRÔLE D'ACCÈS (Authentication)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-CIS-4.1
+    name: "Authentification pg_hba sécurisée"
+    description: "Les méthodes trust et password ne doivent pas être utilisées"
+    severity: CRITICAL
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.1"
+    nist_id: "IA-5"
+    owasp_id: "A07:2021"
+    check:
+      type: pattern_absent
+      pattern: "\\btrust\\b|\\bpassword\\b"
+    remediation:
+      recommendation: "Utilisez md5 ou scram-sha-256 dans pg_hba.conf"
+      fix_command: |
+        # pg_hba.conf
+        host    all    all    127.0.0.1/32    scram-sha-256
+        host    all    all    ::1/128         scram-sha-256
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: PG-CIS-4.2
+    name: "Chiffrement des mots de passe"
+    description: "password_encryption doit être scram-sha-256"
+    severity: HIGH
+    category: Authentification
+    benchmark: CIS
+    cis_id: "5.2"
+    nist_id: "IA-5(1)"
+    check:
+      type: directive
+      key: "password_encryption"
+      value: "scram-sha-256"
+      operator: equals
+    remediation:
+      recommendation: "Utilisez scram-sha-256 pour le hachage"
+      fix_command: "password_encryption = 'scram-sha-256'"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: PG-CIS-4.3
+    name: "Superuser restreint"
+    description: "Le compte postgres ne doit pas être utilisé pour les connexions"
+    severity: HIGH
+    category: Authentification
+    benchmark: Security Best Practice
+    nist_id: "AC-6"
+    check:
+      type: pattern_absent
+      pattern: "host.*all.*postgres"
+    remediation:
+      recommendation: "Créez des utilisateurs dédiés, bloquez postgres en remote"
+      fix_command: |
+        # pg_hba.conf - Bloquer postgres remote
+        local   all    postgres    peer
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: medium
+
+  - id: PG-CIS-4.4
+    name: "Accès database restreint"
+    description: "Évitez 'all' dans pg_hba.conf, spécifiez les databases"
+    severity: MEDIUM
+    category: Authentification
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "host\\s+\\w+\\s+\\w+.*scram-sha-256"
+    remediation:
+      recommendation: "Spécifiez les databases autorisées au lieu de 'all'"
+      fix_command: "host    mydb    myuser    10.0.0.0/8    scram-sha-256"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # DISPONIBILITÉ & RESSOURCES (Availability & Resources)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-SEC-001
+    name: "Timeout de requête"
+    description: "Un timeout de requête doit être défini"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: Security Best Practice
+    nist_id: "SC-5"
+    check:
+      type: directive
+      key: "statement_timeout"
+      operator: exists
+    remediation:
+      recommendation: "Définissez un statement_timeout (ex: 60000 ms)"
+      fix_command: "statement_timeout = '60s'"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: PG-SEC-002
+    name: "Idle in transaction timeout"
+    description: "Timeout pour les transactions inactives"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "idle_in_transaction_session_timeout"
+      operator: exists
+    remediation:
+      recommendation: "Fermez les transactions inactives après délai"
+      fix_command: "idle_in_transaction_session_timeout = '10min'"
+    risk:
+      cvss_score: 4.5
+      exploitability: medium
+      impact: medium
+
+  - id: PG-SEC-003
+    name: "Mémoire partagée limitée"
+    description: "shared_buffers doit être configuré selon la RAM disponible"
+    severity: LOW
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "shared_buffers"
+      operator: exists
+    remediation:
+      recommendation: "Définissez shared_buffers (ex: 25% de la RAM)"
+      fix_command: "shared_buffers = '4GB'"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # DONNÉES & INTÉGRITÉ (Data Integrity)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-CIS-6.1
+    name: "WAL (Write-Ahead Logging) activé"
+    description: "WAL doit être activé pour la récupération"
+    severity: MEDIUM
+    category: Intégrité
+    benchmark: CIS
+    check:
+      type: directive
+      key: "wal_level"
+      operator: exists
+    remediation:
+      recommendation: "Activez WAL au niveau replica minimum"
+      fix_command: "wal_level = replica"
+    risk:
+      cvss_score: 5.5
+      exploitability: low
+      impact: high
+
+  - id: PG-CIS-6.2
+    name: "Archivage WAL configuré"
+    description: "archive_mode doit être activé pour les sauvegardes"
+    severity: MEDIUM
+    category: Intégrité
+    benchmark: CIS
+    check:
+      type: directive
+      key: "archive_mode"
+      value: "on"
+      operator: equals
+    remediation:
+      recommendation: "Activez l'archivage WAL"
+      fix_command: |
+        archive_mode = on
+        archive_command = 'cp %p /archive/%f'
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: PG-CIS-6.3
+    name: "Checksums activés"
+    description: "data_checksums doit être activé (nécessite initdb)"
+    severity: MEDIUM
+    category: Intégrité
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "data_checksums"
+      value: "on"
+      operator: equals
+    remediation:
+      recommendation: "Activez data_checksums lors de l'initialisation"
+      fix_command: "initdb --data-checksums"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # EXTENSIONS & FONCTIONNALITÉS DANGEREUSES (Dangerous Features)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-SEC-004
+    name: "Extensions dangereuses désactivées"
+    description: "pg_execute_server_program ne doit pas être dans shared_preload_libraries"
+    severity: HIGH
+    category: Extensions
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "shared_preload_libraries.*pg_execute_server_program"
+    remediation:
+      recommendation: "Retirez les extensions permettant l'exécution de commandes"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: PG-SEC-005
+    name: "Langages procéduraux non sûrs"
+    description: "plpythonu, plperlu, pltclu ne doivent pas être installés"
+    severity: MEDIUM
+    category: Extensions
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "plpythonu|plperlu|pltclu"
+    remediation:
+      recommendation: "Utilisez les versions 'trusted' (plpython3u, plperl)"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # MONITORING & STATISTIQUES (Monitoring)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: PG-SEC-006
+    name: "Statistiques activées"
+    description: "track_activities et track_counts pour le monitoring"
+    severity: LOW
+    category: Monitoring
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "track_activities\\s*=\\s*on|track_counts\\s*=\\s*on"
+    remediation:
+      recommendation: "Activez le suivi des statistiques"
+      fix_command: |
+        track_activities = on
+        track_counts = on
+    risk:
+      cvss_score: 2.5
+      exploitability: low
+      impact: low
+
+  - id: PG-SEC-007
+    name: "pg_stat_statements chargé"
+    description: "Extension pour analyser les requêtes"
+    severity: LOW
+    category: Monitoring
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "shared_preload_libraries.*pg_stat_statements"
+    remediation:
+      recommendation: "Chargez pg_stat_statements pour l'analyse"
+      fix_command: "shared_preload_libraries = 'pg_stat_statements'"
+    risk:
+      cvss_score: 2.0
+      exploitability: low
+      impact: low
+
+  # ── Authentification avancée ───────────────────────────────────────────────
+  - id: PG-SEC-008
+    name: "Certificat SSL serveur configuré"
+    description: "Un certificat SSL valide doit être configuré pour PostgreSQL"
+    severity: HIGH
+    category: Chiffrement
+    benchmark: CIS
+    nist_id: "SC-8"
+    check:
+      type: directive
+      key: "ssl_cert_file"
+      operator: exists
+    remediation:
+      recommendation: "Configurez un certificat SSL pour PostgreSQL"
+      fix_command: "ssl_cert_file = '/etc/ssl/certs/server.crt'"
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: PG-SEC-009
+    name: "Clé SSL serveur configurée"
+    description: "La clé privée SSL doit être configurée et sécurisée"
+    severity: HIGH
+    category: Chiffrement
+    benchmark: CIS
+    check:
+      type: directive
+      key: "ssl_key_file"
+      operator: exists
+    remediation:
+      recommendation: "Configurez et sécurisez la clé privée SSL"
+      fix_command: "ssl_key_file = '/etc/ssl/private/server.key'\n# chmod 600 /etc/ssl/private/server.key"
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: PG-SEC-010
+    name: "Authentification par certificat client"
+    description: "L'authentification par certificat client renforce la sécurité des connexions"
+    severity: MEDIUM
+    category: Authentification
+    benchmark: Security Best Practice
+    nist_id: "IA-2"
+    check:
+      type: pattern
+      pattern: "cert|clientcert|ssl_ca_file"
+    remediation:
+      recommendation: "Configurez l'authentification par certificat client dans pg_hba.conf"
+      fix_command: "hostssl all all 10.0.0.0/8 cert clientcert=verify-full"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  # ── Logging avancé ─────────────────────────────────────────────────────────
+  - id: PG-SEC-011
+    name: "Durée minimale des requêtes loguées"
+    description: "Les requêtes lentes doivent être journalisées pour détecter les abus"
+    severity: LOW
+    category: Logging
+    benchmark: Security Best Practice
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: "log_min_duration_statement"
+      operator: exists
+    remediation:
+      recommendation: "Définissez log_min_duration_statement pour tracer les requêtes lentes"
+      fix_command: "log_min_duration_statement = 1000  # ms"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: PG-SEC-012
+    name: "Format de log structuré"
+    description: "Le format de log doit inclure l'horodatage et l'utilisateur"
+    severity: LOW
+    category: Logging
+    benchmark: CIS
+    nist_id: "AU-3"
+    check:
+      type: directive
+      key: "log_line_prefix"
+      operator: exists
+    remediation:
+      recommendation: "Configurez un format de log complet"
+      fix_command: "log_line_prefix = '%m [%p] %q%u@%d '"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: PG-SEC-013
+    name: "Erreurs DDL loguées"
+    description: "Les opérations DDL (CREATE, DROP, ALTER) doivent être journalisées"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: "log_statement"
+      value: "ddl"
+      operator: equals
+    remediation:
+      recommendation: "Activez le logging des opérations DDL"
+      fix_command: "log_statement = 'ddl'"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  # ── Configuration de sécurité ──────────────────────────────────────────────
+  - id: PG-SEC-014
+    name: "Connexions idle fermées"
+    description: "Les connexions inactives doivent expirer automatiquement"
+    severity: MEDIUM
+    category: Session Management
+    benchmark: Security Best Practice
+    nist_id: "SC-10"
+    check:
+      type: directive
+      key: "idle_in_transaction_session_timeout"
+      operator: exists
+    remediation:
+      recommendation: "Définissez un timeout pour les connexions inactives en transaction"
+      fix_command: "idle_in_transaction_session_timeout = '10min'"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: PG-SEC-015
+    name: "Max connexions par rôle limitées"
+    description: "Limiter les connexions par rôle évite les abus de ressources"
+    severity: MEDIUM
+    category: Ressources
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "max_connections"
+      value: "200"
+      operator: less_than_or_equal
+    remediation:
+      recommendation: "Configurez max_connections et utilisez pgBouncer pour le pooling"
+      fix_command: "max_connections = 100"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: PG-SEC-016
+    name: "Répertoire de données protégé"
+    description: "Le répertoire de données PostgreSQL doit avoir des permissions restrictives"
+    severity: HIGH
+    category: Permissions
+    benchmark: CIS
+    nist_id: "AC-3"
+    check:
+      type: context
+      key: "data_directory_permissions"
+      value: "700"
+      operator: equals
+    remediation:
+      recommendation: "Appliquez les permissions correctes sur le répertoire de données"
+      fix_command: "chmod 700 /var/lib/postgresql/data && chown postgres:postgres /var/lib/postgresql/data"
+    risk:
+      cvss_score: 7.5
+      exploitability: medium
+      impact: high
+
+  - id: PG-SEC-017
+    name: "Locale et encodage configurés"
+    description: "L'encodage UTF-8 doit être utilisé pour éviter les problèmes d'injection"
+    severity: LOW
+    category: Configuration
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "client_encoding"
+      value: "UTF8"
+      operator: equals
+    remediation:
+      recommendation: "Configurez l'encodage UTF-8 par défaut"
+      fix_command: "client_encoding = 'UTF8'"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low

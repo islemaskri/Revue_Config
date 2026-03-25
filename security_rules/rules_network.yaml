@@ -1,0 +1,762 @@
+# Network Security Rules - Firewall/ACL/VPN (ULTRA COMPLET)
+config_type: network
+benchmark_version: "CIS Network Security v1.0 + NIST + Best Practices"
+last_updated: "2024-03-16"
+
+rules:
+  # ════════════════════════════════════════════════════════════════════════════
+  # PARE-FEU (Firewall Configuration)
+  # ════════════════════════════════════════════════════════════════════════════
+  
+  - id: NET-CIS-1.1
+    name: "Pare-feu activé"
+    description: "Un pare-feu système doit être activé"
+    severity: CRITICAL
+    category: Pare-feu
+    benchmark: CIS
+    cis_id: "3.5.1.1"
+    nist_id: "SC-7"
+    check:
+      type: pattern
+      pattern: "ufw enable|firewalld|iptables -P|nft list"
+    remediation:
+      recommendation: "Activez un pare-feu système (ufw, firewalld, iptables, nftables)"
+      fix_command: "ufw enable"
+      references:
+        - "https://www.cisecurity.org/benchmark/ubuntu_linux"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: NET-CIS-1.2
+    name: "Politique par défaut DROP/DENY"
+    description: "La politique par défaut doit bloquer le trafic entrant"
+    severity: CRITICAL
+    category: Pare-feu
+    benchmark: CIS
+    cis_id: "3.5.1.2"
+    nist_id: "SC-7(5)"
+    check:
+      type: pattern
+      pattern: "policy.*(drop|deny|reject)|default deny|DROP"
+    remediation:
+      recommendation: "Configurez la politique par défaut à DROP pour INPUT et FORWARD"
+      fix_command: |
+        ufw default deny incoming
+        ufw default allow outgoing
+        # ou pour iptables:
+        iptables -P INPUT DROP
+        iptables -P FORWARD DROP
+    risk:
+      cvss_score: 9.5
+      exploitability: critical
+      impact: critical
+
+  - id: NET-CIS-1.3
+    name: "Loopback configuré"
+    description: "Le trafic loopback doit être autorisé"
+    severity: MEDIUM
+    category: Pare-feu
+    benchmark: CIS
+    cis_id: "3.5.1.3"
+    check:
+      type: pattern
+      pattern: "lo|127\\.0\\.0\\.1|::1"
+    remediation:
+      recommendation: "Autorisez le trafic loopback"
+      fix_command: |
+        iptables -A INPUT -i lo -j ACCEPT
+        iptables -A OUTPUT -o lo -j ACCEPT
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: NET-CIS-1.4
+    name: "Connexions établies autorisées"
+    description: "Le trafic ESTABLISHED,RELATED doit être autorisé"
+    severity: HIGH
+    category: Pare-feu
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "ESTABLISHED,RELATED|state ESTABLISHED"
+    remediation:
+      recommendation: "Autorisez les connexions établies"
+      fix_command: "iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: NET-CIS-1.5
+    name: "IPv6 firewall configuré"
+    description: "Si IPv6 actif, ip6tables doit être configuré"
+    severity: HIGH
+    category: Pare-feu
+    benchmark: CIS
+    cis_id: "3.5.2"
+    check:
+      type: pattern
+      pattern: "ip6tables|ip6tables-save"
+    remediation:
+      recommendation: "Configurez ip6tables ou désactivez IPv6"
+      fix_command: |
+        ip6tables -P INPUT DROP
+        ip6tables -P FORWARD DROP
+        ip6tables -P OUTPUT ACCEPT
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: NET-CIS-1.6
+    name: "Règles de rate limiting"
+    description: "Limitation du taux de connexions (anti-DDoS)"
+    severity: MEDIUM
+    category: Pare-feu
+    benchmark: Security Best Practice
+    nist_id: "SC-5"
+    check:
+      type: pattern
+      pattern: "limit|hashlimit|recent"
+    remediation:
+      recommendation: "Implémentez le rate limiting"
+      fix_command: "iptables -A INPUT -p tcp --dport 22 -m state --state NEW -m recent --set --name SSH --rsource"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  - id: NET-CIS-1.7
+    name: "Logs firewall activés"
+    description: "Les paquets droppés doivent être journalisés"
+    severity: MEDIUM
+    category: Pare-feu
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "LOG|log-level|logging"
+    remediation:
+      recommendation: "Activez la journalisation firewall"
+      fix_command: |
+        ufw logging on
+        # ou iptables:
+        iptables -A INPUT -j LOG --log-prefix "IPTables-Dropped: "
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # PORTS & SERVICES (Port Management)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-CIS-2.1
+    name: "Filtrage des ports"
+    description: "Les ports inutiles doivent être fermés"
+    severity: HIGH
+    category: Ports
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "-(A|I)\\s+(INPUT|FORWARD).*(DROP|DENY|REJECT)"
+    remediation:
+      recommendation: "Fermez les ports inutiles via le pare-feu"
+      fix_command: |
+        # Lister les ports ouverts
+        ss -tulnp
+        # Fermer un port
+        ufw deny <port>
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: NET-CIS-2.2
+    name: "Ports sensibles protégés"
+    description: "Ports admin (22, 3389, 5900) restreints par IP"
+    severity: CRITICAL
+    category: Ports
+    benchmark: Security Best Practice
+    nist_id: "AC-3"
+    check:
+      type: pattern
+      pattern: "22|3389|5900"
+    remediation:
+      recommendation: "Restreignez les ports admin aux IPs de confiance"
+      fix_command: |
+        ufw allow from 192.168.1.0/24 to any port 22
+        ufw deny 22
+    risk:
+      cvss_score: 8.5
+      exploitability: critical
+      impact: critical
+
+  - id: NET-CIS-2.3
+    name: "Ports non-standard pour services critiques"
+    description: "SSH, RDP sur ports non-standard"
+    severity: LOW
+    category: Ports
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "dport 22|dport 3389|dport 5432|dport 3306"
+    remediation:
+      recommendation: "Changez les ports par défaut des services critiques"
+      fix_command: "# Configurez SSH sur port 2222, MySQL sur 13306, etc."
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: NET-CIS-2.4
+    name: "Port knocking configuré"
+    description: "Port knocking pour services critiques"
+    severity: LOW
+    category: Ports
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "knockd|port-knock"
+    remediation:
+      recommendation: "Implémentez le port knocking pour SSH"
+      fix_command: "apt install knockd"
+    risk:
+      cvss_score: 2.0
+      exploitability: low
+      impact: low
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # PROTOCOLES & CHIFFREMENT (Protocols & Encryption)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-CIS-3.1
+    name: "Chiffrement TLS"
+    description: "TLS 1.2+ doit être utilisé pour les communications"
+    severity: HIGH
+    category: Chiffrement
+    benchmark: CIS
+    nist_id: "SC-8"
+    owasp_id: "A02:2021"
+    check:
+      type: pattern
+      pattern: "tls|ssl"
+    remediation:
+      recommendation: "Forcez TLS 1.2 ou 1.3"
+      fix_command: "# Configurez ssl_protocols TLSv1.2 TLSv1.3"
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: NET-CIS-3.2
+    name: "IPsec pour VPN"
+    description: "Utilisez IPsec/IKEv2 pour les VPN, pas PPTP"
+    severity: HIGH
+    category: VPN
+    benchmark: Security Best Practice
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "ipsec|strongswan|ikev2"
+    remediation:
+      recommendation: "Configurez IPsec ou OpenVPN, évitez PPTP"
+      fix_command: "apt install strongswan"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: NET-CIS-3.3
+    name: "Protocoles clairs désactivés"
+    description: "FTP, Telnet, HTTP doivent être désactivés"
+    severity: CRITICAL
+    category: Protocoles
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "telnet|ftp[^s]|http[^s]"
+    remediation:
+      recommendation: "Utilisez SFTP, SSH, HTTPS uniquement"
+      fix_command: "systemctl disable --now telnet vsftpd"
+    risk:
+      cvss_score: 9.0
+      exploitability: critical
+      impact: critical
+
+  - id: NET-CIS-3.4
+    name: "DNS sécurisé (DNSSEC)"
+    description: "DNSSEC doit être activé pour prévenir le spoofing"
+    severity: MEDIUM
+    category: DNS
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "dnssec|dnssec-enable"
+    remediation:
+      recommendation: "Activez DNSSEC"
+      fix_command: "# Dans named.conf: dnssec-enable yes; dnssec-validation yes;"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # SNMP (SNMP Security)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-CIS-4.1
+    name: "Protocole SNMP sécurisé"
+    description: "SNMPv3 doit remplacer SNMPv1/v2"
+    severity: HIGH
+    category: SNMP
+    benchmark: CIS
+    cis_id: "2.2.14"
+    check:
+      type: pattern_absent
+      pattern: "community\\s+(public|private)|snmp.*v[12]"
+    remediation:
+      recommendation: "Passez à SNMPv3 ou désactivez SNMP"
+      fix_command: "systemctl disable snmpd"
+      references:
+        - "https://www.cisco.com/c/en/us/support/docs/ip/simple-network-management-protocol-snmp/7282-12.html"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: NET-CIS-4.2
+    name: "SNMP community strings forts"
+    description: "Si SNMPv1/v2, pas de 'public' ou 'private'"
+    severity: CRITICAL
+    category: SNMP
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "community\\s+(public|private)"
+    remediation:
+      recommendation: "Changez les community strings par défaut"
+      fix_command: "# Utilisez des strings complexes ou SNMPv3"
+    risk:
+      cvss_score: 9.0
+      exploitability: critical
+      impact: critical
+
+  - id: NET-CIS-4.3
+    name: "SNMP restreint par ACL"
+    description: "SNMP doit être accessible uniquement depuis IPs de management"
+    severity: HIGH
+    category: SNMP
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "access|acl.*snmp"
+    remediation:
+      recommendation: "Restreignez l'accès SNMP par ACL"
+      fix_command: |
+        # snmpd.conf
+        rocommunity secret 192.168.1.0/24
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # ACL & CONTRÔLE D'ACCÈS (Access Control Lists)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-CIS-5.1
+    name: "ACL de management"
+    description: "L'accès admin doit être restreint par ACL"
+    severity: CRITICAL
+    category: Accès
+    benchmark: CIS
+    nist_id: "AC-3"
+    check:
+      type: pattern
+      pattern: "acl|access-list|permit"
+    remediation:
+      recommendation: "Restreignez l'accès admin aux IPs de confiance"
+      fix_command: |
+        # Cisco IOS
+        access-list 10 permit 192.168.1.0 0.0.0.255
+        line vty 0 4
+        access-class 10 in
+    risk:
+      cvss_score: 8.5
+      exploitability: high
+      impact: critical
+
+  - id: NET-CIS-5.2
+    name: "Deny any any à la fin"
+    description: "ACL doit se terminer par 'deny any any'"
+    severity: HIGH
+    category: Accès
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "deny\\s+(any|all)\\s+(any|all)|deny ip any any"
+    remediation:
+      recommendation: "Ajoutez 'deny any any' explicitement"
+      fix_command: "access-list 100 deny ip any any"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: medium
+
+  - id: NET-CIS-5.3
+    name: "ACL anti-spoofing"
+    description: "Bloquer les adresses sources privées sur Internet"
+    severity: HIGH
+    category: Accès
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "deny.*10\\.0\\.0\\.0|deny.*172\\.16|deny.*192\\.168"
+    remediation:
+      recommendation: "Bloquez les IPs privées en source sur interface externe"
+      fix_command: |
+        access-list 110 deny ip 10.0.0.0 0.255.255.255 any
+        access-list 110 deny ip 172.16.0.0 0.15.255.255 any
+        access-list 110 deny ip 192.168.0.0 0.0.255.255 any
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # JOURNALISATION & MONITORING (Logging & Monitoring)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-CIS-6.1
+    name: "Journalisation réseau"
+    description: "Les logs réseau doivent être activés et centralisés"
+    severity: MEDIUM
+    category: Journalisation
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "log|syslog|logging"
+    remediation:
+      recommendation: "Activez la journalisation et exportez vers un syslog centralisé"
+      fix_command: |
+        # Cisco IOS
+        logging buffered 51200
+        logging 192.168.1.100
+        logging trap informational
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: NET-CIS-6.2
+    name: "NTP configuré"
+    description: "Synchronisation horaire pour les logs"
+    severity: MEDIUM
+    category: Journalisation
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "ntp server|ntp.conf"
+    remediation:
+      recommendation: "Configurez NTP pour horodatage correct"
+      fix_command: |
+        ntp server pool.ntp.org
+        ntp server time.google.com
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: NET-CIS-6.3
+    name: "Logs tampering protection"
+    description: "Protection contre la modification des logs"
+    severity: MEDIUM
+    category: Journalisation
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "syslog.*tls|rsyslog.*tls"
+    remediation:
+      recommendation: "Utilisez TLS pour syslog"
+      fix_command: "# Configurez rsyslog avec TLS"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # IDS/IPS (Intrusion Detection/Prevention)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-SEC-001
+    name: "IDS/IPS déployé"
+    description: "Système de détection/prévention d'intrusions"
+    severity: HIGH
+    category: IDS/IPS
+    benchmark: Security Best Practice
+    nist_id: "SI-4"
+    check:
+      type: pattern
+      pattern: "snort|suricata|fail2ban"
+    remediation:
+      recommendation: "Déployez Snort, Suricata ou fail2ban"
+      fix_command: "apt install fail2ban suricata"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: medium
+
+  - id: NET-SEC-002
+    name: "Fail2ban actif"
+    description: "Protection automatique contre brute-force"
+    severity: HIGH
+    category: IDS/IPS
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "fail2ban"
+    remediation:
+      recommendation: "Activez fail2ban"
+      fix_command: "systemctl enable --now fail2ban"
+    risk:
+      cvss_score: 6.5
+      exploitability: high
+      impact: medium
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # VLAN & SEGMENTATION (Network Segmentation)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: NET-SEC-003
+    name: "Segmentation réseau (VLANs)"
+    description: "Utilisation de VLANs pour segmenter le réseau"
+    severity: MEDIUM
+    category: Segmentation
+    benchmark: Security Best Practice
+    nist_id: "SC-7"
+    check:
+      type: pattern
+      pattern: "vlan|switchport mode"
+    remediation:
+      recommendation: "Segmentez le réseau avec des VLANs"
+      fix_command: |
+        # Cisco IOS
+        vlan 10
+        name SERVERS
+        vlan 20
+        name WORKSTATIONS
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: NET-SEC-004
+    name: "DMZ configurée"
+    description: "Zone démilitarisée pour serveurs publics"
+    severity: MEDIUM
+    category: Segmentation
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "dmz|zone.*dmz"
+    remediation:
+      recommendation: "Créez une DMZ pour les serveurs exposés"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  # ── IPv6 ───────────────────────────────────────────────────────────────────
+  - id: NET-SEC-005
+    name: "IPv6 désactivé si non utilisé"
+    description: "IPv6 doit être désactivé s'il n'est pas nécessaire pour réduire la surface d'attaque"
+    severity: LOW
+    category: Réseau
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "net.ipv6.conf.all.disable_ipv6"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez IPv6 si non utilisé"
+      fix_command: "sysctl -w net.ipv6.conf.all.disable_ipv6=1"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: NET-SEC-006
+    name: "Router advertisements IPv6 désactivés"
+    description: "Les router advertisements IPv6 ne doivent pas être acceptés"
+    severity: MEDIUM
+    category: Réseau
+    benchmark: CIS
+    nist_id: "SC-7"
+    check:
+      type: directive
+      key: "net.ipv6.conf.all.accept_ra"
+      value: "0"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez l'acceptation des router advertisements IPv6"
+      fix_command: "sysctl -w net.ipv6.conf.all.accept_ra=0"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ── Anti-spoofing ──────────────────────────────────────────────────────────
+  - id: NET-SEC-007
+    name: "Reverse Path Filtering activé"
+    description: "Le filtrage de chemin inverse protège contre le spoofing IP"
+    severity: HIGH
+    category: Filtrage
+    benchmark: CIS
+    cis_id: "3.3.7"
+    nist_id: "SC-7"
+    check:
+      type: directive
+      key: "net.ipv4.conf.all.rp_filter"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Activez le reverse path filtering sur toutes les interfaces"
+      fix_command: "sysctl -w net.ipv4.conf.all.rp_filter=1"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: NET-SEC-008
+    name: "Martian packets logués"
+    description: "Les paquets avec des adresses source impossibles doivent être journalisés"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: "net.ipv4.conf.all.log_martians"
+      value: "1"
+      operator: equals
+    remediation:
+      recommendation: "Activez le logging des paquets martiens"
+      fix_command: "sysctl -w net.ipv4.conf.all.log_martians=1"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  # ── VPN & Chiffrement réseau ───────────────────────────────────────────────
+  - id: NET-SEC-009
+    name: "Chiffrement des communications inter-systèmes"
+    description: "Les communications réseau sensibles doivent être chiffrées (VPN ou TLS)"
+    severity: HIGH
+    category: Chiffrement
+    benchmark: Security Best Practice
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "ipsec|vpn|openvpn|wireguard|stunnel|tls"
+    remediation:
+      recommendation: "Chiffrez les communications réseau sensibles avec IPSec ou TLS"
+      fix_command: "# Configurez un VPN ou TLS pour les communications inter-systèmes"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  # ── Pare-feu avancé ────────────────────────────────────────────────────────
+  - id: NET-SEC-010
+    name: "Règles de sortie (OUTPUT) configurées"
+    description: "Les règles de filtrage sortant doivent être configurées"
+    severity: MEDIUM
+    category: Pare-feu
+    benchmark: Security Best Practice
+    nist_id: "SC-7(5)"
+    check:
+      type: pattern
+      pattern: "-A OUTPUT.*ACCEPT|-P OUTPUT|ufw.*allow out|output.*policy"
+    remediation:
+      recommendation: "Configurez des règles de filtrage sortant pour limiter les connexions non autorisées"
+      fix_command: "iptables -P OUTPUT DROP && iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: high
+
+  - id: NET-SEC-011
+    name: "SYN Flood protection configurée"
+    description: "La protection contre les attaques SYN flood doit être activée"
+    severity: HIGH
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "limit.*syn|hashlimit.*syn|syn.*flood|synproxy"
+    remediation:
+      recommendation: "Configurez une règle de protection SYN flood"
+      fix_command: "iptables -A INPUT -p tcp --syn -m limit --limit 1/s --limit-burst 3 -j ACCEPT"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: NET-SEC-012
+    name: "Port scanning bloqué"
+    description: "Les tentatives de scan de ports doivent être détectées et bloquées"
+    severity: MEDIUM
+    category: Détection
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "portscan|port-scan|psad|scanlog"
+    remediation:
+      recommendation: "Configurez des règles pour détecter et bloquer les scans de ports"
+      fix_command: "iptables -N PORTSCAN && iptables -A INPUT -m recent --name portscan --rcheck --seconds 86400 -j DROP"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ── DNS & Services réseau ──────────────────────────────────────────────────
+  - id: NET-SEC-013
+    name: "DNS sécurisé configuré"
+    description: "DNSSEC ou DNS over TLS doit être utilisé"
+    severity: MEDIUM
+    category: DNS
+    benchmark: Security Best Practice
+    nist_id: "SC-20"
+    check:
+      type: pattern
+      pattern: "dnssec|dns-over-tls|dot|DoT|DNSSEC"
+    remediation:
+      recommendation: "Configurez DNSSEC ou DNS over TLS"
+      fix_command: "# Dans /etc/systemd/resolved.conf: DNSOverTLS=yes"
+    risk:
+      cvss_score: 5.9
+      exploitability: medium
+      impact: medium
+
+  - id: NET-SEC-014
+    name: "NTP sécurisé configuré"
+    description: "NTP doit utiliser des serveurs de confiance avec authentification"
+    severity: LOW
+    category: Services
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "restrict.*default|server.*ntp|pool.*ntp"
+    remediation:
+      recommendation: "Configurez NTP avec des serveurs de confiance et des restrictions"
+      fix_command: "restrict default kod nomodify notrap nopeer noquery\nrestrict -6 default kod nomodify notrap nopeer noquery"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: low

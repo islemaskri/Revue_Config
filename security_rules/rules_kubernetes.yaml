@@ -1,0 +1,393 @@
+# Kubernetes Security Rules - CIS Benchmark
+config_type: kubernetes
+benchmark_version: "CIS Kubernetes Benchmark v1.8.0"
+last_updated: "2024-03-16"
+
+rules:
+  - id: K8S-CIS-1.1
+    name: "Conteneur non-root"
+    description: "Les conteneurs ne doivent pas s'exécuter en tant que root"
+    severity: CRITICAL
+    category: Pod Security
+    benchmark: CIS
+    cis_id: "5.2.6"
+    nist_id: "AC-6"
+    check:
+      type: pattern
+      pattern: "runAsNonRoot:\\s*true|runAsUser:\\s*[1-9]"
+    remediation:
+      recommendation: "Ajoutez securityContext avec runAsNonRoot: true"
+      fix_command: |
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+    risk:
+      cvss_score: 9.0
+      exploitability: critical
+      impact: critical
+
+  - id: K8S-CIS-1.2
+    name: "Filesystem en lecture seule"
+    description: "Le filesystem racine du conteneur doit être en lecture seule"
+    severity: HIGH
+    category: Pod Security
+    benchmark: CIS
+    cis_id: "5.2.6"
+    check:
+      type: pattern
+      pattern: "readOnlyRootFilesystem:\\s*true"
+    remediation:
+      recommendation: "Activez readOnlyRootFilesystem"
+      fix_command: |
+        securityContext:
+          readOnlyRootFilesystem: true
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: K8S-CIS-1.3
+    name: "Privilèges désactivés"
+    description: "Les conteneurs privilégiés ne doivent pas être autorisés"
+    severity: CRITICAL
+    category: Pod Security
+    benchmark: CIS
+    cis_id: "5.2.1"
+    check:
+      type: pattern_absent
+      pattern: "privileged:\\s*true"
+    remediation:
+      recommendation: "Supprimez privileged: true ou définissez à false"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: K8S-CIS-2.1
+    name: "Capacités Linux supprimées"
+    description: "Les capacités Linux inutiles doivent être supprimées"
+    severity: HIGH
+    category: Pod Security
+    benchmark: CIS
+    cis_id: "5.2.7"
+    check:
+      type: pattern
+      pattern: "drop:\\s*-\\s*ALL"
+    remediation:
+      recommendation: "Supprimez toutes les capacités par défaut"
+      fix_command: |
+        securityContext:
+          capabilities:
+            drop:
+              - ALL
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: medium
+
+  - id: K8S-CIS-3.1
+    name: "Secrets non en variables d'environnement"
+    description: "Les secrets ne doivent pas être exposés comme env vars"
+    severity: CRITICAL
+    category: Secrets
+    benchmark: CIS
+    owasp_id: "A02:2021"
+    check:
+      type: pattern
+      pattern: "secretKeyRef|secretRef"
+    remediation:
+      recommendation: "Montez les secrets comme volumes, pas comme env"
+      fix_command: |
+        volumeMounts:
+          - name: secret-volume
+            mountPath: /etc/secret
+            readOnly: true
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: K8S-CIS-4.1
+    name: "Network Policy définie"
+    description: "Une NetworkPolicy doit restreindre le trafic réseau"
+    severity: HIGH
+    category: Network
+    benchmark: CIS
+    cis_id: "5.3.2"
+    nist_id: "SC-7"
+    check:
+      type: pattern
+      pattern: "kind:\\s*NetworkPolicy"
+    remediation:
+      recommendation: "Créez une NetworkPolicy pour restreindre le trafic"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: K8S-CIS-5.1
+    name: "Resources limits définis"
+    description: "Les limites de ressources doivent être configurées"
+    severity: MEDIUM
+    category: Resource Management
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "limits:|requests:"
+    remediation:
+      recommendation: "Définissez des limites CPU et mémoire"
+      fix_command: |
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+          requests:
+            memory: "64Mi"
+            cpu: "250m"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: K8S-CIS-6.1
+    name: "Liveness Probe configuré"
+    description: "Un liveness probe doit être défini pour la haute disponibilité"
+    severity: MEDIUM
+    category: Availability
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "livenessProbe:"
+    remediation:
+      recommendation: "Ajoutez un liveness probe"
+      fix_command: |
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: medium
+
+  - id: K8S-CIS-7.1
+    name: "Image pull policy"
+    description: "imagePullPolicy doit être Always pour les tags non-immuables"
+    severity: MEDIUM
+    category: Image Security
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "imagePullPolicy:\\s*Always"
+    remediation:
+      recommendation: "Utilisez imagePullPolicy: Always"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: K8S-CIS-8.1
+    name: "Service Account personnalisé"
+    description: "N'utilisez pas le service account par défaut"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "serviceAccountName:\\s*default"
+    remediation:
+      recommendation: "Créez et utilisez un service account dédié"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  # ── RBAC & Permissions ─────────────────────────────────────────────────────
+  - id: K8S-CIS-9.1
+    name: "ClusterRoleBinding limités"
+    description: "Les ClusterRoleBindings au rôle cluster-admin doivent être minimaux"
+    severity: CRITICAL
+    category: RBAC
+    benchmark: CIS
+    cis_id: "5.1.1"
+    nist_id: "AC-6"
+    check:
+      type: pattern_absent
+      pattern: "clusterrolebinding.*cluster-admin|roleRef.*cluster-admin"
+    remediation:
+      recommendation: "Limitez les liaisons au rôle cluster-admin"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: K8S-CIS-9.2
+    name: "Verbe wildcard interdit"
+    description: "Les règles RBAC ne doivent pas utiliser le verbe '*' (wildcard)"
+    severity: CRITICAL
+    category: RBAC
+    benchmark: CIS
+    cis_id: "5.1.3"
+    nist_id: "AC-6"
+    check:
+      type: pattern_absent
+      pattern: "verbs:\\s*-\\s*['\"]?\\*['\"]?"
+    remediation:
+      recommendation: "Spécifiez explicitement les verbes nécessaires au lieu d'utiliser *"
+    risk:
+      cvss_score: 9.5
+      exploitability: critical
+      impact: critical
+
+  - id: K8S-CIS-9.3
+    name: "Resource wildcard interdit"
+    description: "Les règles RBAC ne doivent pas utiliser le resource '*'"
+    severity: HIGH
+    category: RBAC
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "resources:\\s*-\\s*['\"]?\\*['\"]?"
+    remediation:
+      recommendation: "Spécifiez explicitement les ressources nécessaires"
+    risk:
+      cvss_score: 8.5
+      exploitability: high
+      impact: critical
+
+  # ── Réseau ─────────────────────────────────────────────────────────────────
+  - id: K8S-CIS-10.1
+    name: "Pods isolés par NetworkPolicy"
+    description: "Chaque namespace doit avoir une NetworkPolicy par défaut de type deny-all"
+    severity: HIGH
+    category: Network
+    benchmark: CIS
+    cis_id: "5.3.2"
+    nist_id: "SC-7"
+    check:
+      type: pattern
+      pattern: "kind:\\s*NetworkPolicy.*podSelector:\\s*\\{\\}|policyTypes.*Ingress.*Egress"
+    remediation:
+      recommendation: "Créez une NetworkPolicy deny-all par défaut dans chaque namespace"
+      fix_command: "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny\nspec:\n  podSelector: {}\n  policyTypes: [Ingress, Egress]"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  # ── Secrets ────────────────────────────────────────────────────────────────
+  - id: K8S-CIS-11.1
+    name: "Secrets chiffrés au repos"
+    description: "Les secrets Kubernetes doivent être chiffrés au repos dans etcd"
+    severity: CRITICAL
+    category: Secrets
+    benchmark: CIS
+    cis_id: "1.2.34"
+    nist_id: "SC-28"
+    check:
+      type: pattern
+      pattern: "EncryptionConfiguration|aescbc|aesgcm|secretbox"
+    remediation:
+      recommendation: "Configurez le chiffrement des secrets au repos dans etcd"
+      fix_command: "# Activez --encryption-provider-config dans kube-apiserver"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: K8S-CIS-11.2
+    name: "Secrets montés en volumes"
+    description: "Les secrets doivent être montés en volumes et non exposés en variables d'environnement"
+    severity: HIGH
+    category: Secrets
+    benchmark: CIS
+    owasp_id: "A02:2021"
+    check:
+      type: pattern_absent
+      pattern: "valueFrom:\\s*secretKeyRef"
+    remediation:
+      recommendation: "Montez les secrets comme fichiers dans des volumes"
+      fix_command: "volumeMounts:\n  - name: secrets\n    mountPath: /etc/secrets\n    readOnly: true"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  # ── Configuration Pod avancée ──────────────────────────────────────────────
+  - id: K8S-CIS-12.1
+    name: "seccompProfile configuré"
+    description: "Un profil seccomp doit être configuré pour limiter les appels système"
+    severity: HIGH
+    category: Pod Security
+    benchmark: CIS
+    cis_id: "5.7.2"
+    check:
+      type: pattern
+      pattern: "seccompProfile:|type:\\s*RuntimeDefault|type:\\s*Localhost"
+    remediation:
+      recommendation: "Configurez RuntimeDefault ou un profil seccomp personnalisé"
+      fix_command: "securityContext:\n  seccompProfile:\n    type: RuntimeDefault"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: K8S-CIS-12.2
+    name: "allowPrivilegeEscalation désactivé"
+    description: "L'escalade de privilèges doit être explicitement désactivée"
+    severity: HIGH
+    category: Pod Security
+    benchmark: CIS
+    cis_id: "5.2.5"
+    nist_id: "AC-6"
+    check:
+      type: pattern
+      pattern: "allowPrivilegeEscalation:\\s*false"
+    remediation:
+      recommendation: "Désactivez explicitement allowPrivilegeEscalation"
+      fix_command: "securityContext:\n  allowPrivilegeEscalation: false"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: critical
+
+  # ── Monitoring & Audit ─────────────────────────────────────────────────────
+  - id: K8S-CIS-13.1
+    name: "Audit logging activé"
+    description: "L'audit logging Kubernetes doit être activé sur l'API server"
+    severity: HIGH
+    category: Audit
+    benchmark: CIS
+    cis_id: "3.2.1"
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "audit-log-path|audit-policy-file|auditPolicy"
+    remediation:
+      recommendation: "Activez l'audit logging sur kube-apiserver"
+      fix_command: "# Ajoutez dans kube-apiserver:\n--audit-log-path=/var/log/kubernetes/audit.log\n--audit-policy-file=/etc/kubernetes/audit-policy.yaml"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  - id: K8S-CIS-13.2
+    name: "Rétention des logs d'audit"
+    description: "Les logs d'audit doivent être conservés pendant au moins 30 jours"
+    severity: MEDIUM
+    category: Audit
+    benchmark: CIS
+    cis_id: "3.2.1"
+    nist_id: "AU-11"
+    check:
+      type: pattern
+      pattern: "audit-log-maxage|audit-log-maxbackup"
+    remediation:
+      recommendation: "Configurez la rétention des logs d'audit"
+      fix_command: "--audit-log-maxage=30\n--audit-log-maxbackup=10\n--audit-log-maxsize=100"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium

@@ -1,0 +1,541 @@
+# Web Server Security Rules - Nginx/Apache
+config_type: web
+benchmark_version: "CIS Nginx Benchmark v2.0 / CIS Apache HTTP Server v2.4 Benchmark"
+last_updated: "2024-03-16"
+
+rules:
+
+  # ── TLS / Chiffrement ──────────────────────────────────────────────────────
+  - id: WEB-CIS-1.1
+    name: "Protocoles TLS modernes uniquement"
+    description: "Seuls TLS 1.2 et 1.3 doivent être activés - SSLv2/3 et TLS 1.0/1.1 interdits"
+    severity: CRITICAL
+    category: TLS
+    benchmark: CIS
+    nist_id: "SC-8"
+    owasp_id: "A02:2021"
+    check:
+      type: pattern
+      pattern: "ssl_protocols.*TLSv1\\.[23]|SSLProtocol.*TLSv1\\.[23]"
+    remediation:
+      recommendation: "Forcez TLS 1.2/1.3 uniquement"
+      fix_command: "ssl_protocols TLSv1.2 TLSv1.3;"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: WEB-SEC-001
+    name: "Protocoles obsolètes interdits"
+    description: "SSLv2, SSLv3, TLS 1.0 et TLS 1.1 ne doivent pas être présents"
+    severity: CRITICAL
+    category: TLS
+    benchmark: CIS
+    nist_id: "SC-8"
+    check:
+      type: pattern_absent
+      pattern: "SSLv2|SSLv3|TLSv1\\.0|TLSv1\\.1|TLSv1 "
+    remediation:
+      recommendation: "Supprimez tous les protocoles obsolètes de la configuration SSL"
+      fix_command: "ssl_protocols TLSv1.2 TLSv1.3;"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: WEB-CIS-1.2
+    name: "Suites de chiffrement fortes"
+    description: "Les ciphers faibles (RC4, DES, MD5, aNULL, eNULL) doivent être désactivés"
+    severity: HIGH
+    category: TLS
+    benchmark: CIS
+    nist_id: "SC-13"
+    check:
+      type: pattern
+      pattern: "ssl_ciphers|SSLCipherSuite"
+    remediation:
+      recommendation: "Configurez des ciphers robustes"
+      fix_command: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:!aNULL:!MD5:!RC4;"
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: WEB-SEC-002
+    name: "Ciphers faibles interdits"
+    description: "RC4, DES, NULL ciphers et export ciphers ne doivent pas être utilisés"
+    severity: HIGH
+    category: TLS
+    benchmark: CIS
+    nist_id: "SC-13"
+    check:
+      type: pattern_absent
+      pattern: "RC4|DES|NULL|EXPORT|LOW|ADH|aNULL|eNULL"
+    remediation:
+      recommendation: "Supprimez les suites de chiffrement faibles"
+      fix_command: "ssl_ciphers HIGH:!aNULL:!MD5:!RC4:!DES:!EXPORT;"
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: WEB-SEC-003
+    name: "Certificat SSL configuré"
+    description: "Un certificat SSL valide doit être configuré"
+    severity: CRITICAL
+    category: TLS
+    benchmark: Security Best Practice
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "ssl_certificate|SSLCertificateFile"
+    remediation:
+      recommendation: "Configurez un certificat SSL valide (Let's Encrypt recommandé)"
+      fix_command: "ssl_certificate /etc/ssl/certs/server.crt;"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: critical
+
+  - id: WEB-SEC-004
+    name: "OCSP Stapling activé"
+    description: "OCSP Stapling améliore les performances et la sécurité des connexions TLS"
+    severity: LOW
+    category: TLS
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "ssl_stapling|SSLUseStapling"
+    remediation:
+      recommendation: "Activez OCSP Stapling"
+      fix_command: "ssl_stapling on; ssl_stapling_verify on;"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: WEB-SEC-005
+    name: "SSL Session Cache configuré"
+    description: "Le cache de session SSL optimise les performances et la sécurité"
+    severity: LOW
+    category: TLS
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "ssl_session_cache|ssl_session_timeout"
+    remediation:
+      recommendation: "Configurez le cache de session SSL"
+      fix_command: "ssl_session_cache shared:SSL:10m; ssl_session_timeout 10m;"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  # ── En-têtes de sécurité HTTP ──────────────────────────────────────────────
+  - id: WEB-CIS-2.1
+    name: "Masquage version serveur"
+    description: "La version du serveur ne doit pas être exposée dans les en-têtes"
+    severity: MEDIUM
+    category: En-têtes
+    benchmark: CIS
+    check:
+      type: directive
+      key: server_tokens
+      value: "off"
+      operator: equals
+    remediation:
+      recommendation: "Masquez la version du serveur"
+      fix_command: "server_tokens off;"
+    risk:
+      cvss_score: 5.3
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-CIS-2.2
+    name: "En-tête HSTS configuré"
+    description: "HTTP Strict Transport Security force les connexions HTTPS"
+    severity: HIGH
+    category: En-têtes
+    benchmark: CIS
+    owasp_id: "A05:2021"
+    check:
+      type: pattern
+      pattern: "Strict-Transport-Security|add_header.*Strict|Header.*Strict-Transport"
+    remediation:
+      recommendation: "Ajoutez l'en-tête HSTS avec max-age minimum 1 an"
+      fix_command: "add_header Strict-Transport-Security 'max-age=31536000; includeSubDomains; preload' always;"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: WEB-CIS-2.3
+    name: "En-tête X-Frame-Options"
+    description: "Protection contre les attaques de clickjacking"
+    severity: MEDIUM
+    category: En-têtes
+    benchmark: OWASP
+    owasp_id: "A05:2021"
+    check:
+      type: pattern
+      pattern: "X-Frame-Options|frame-ancestors|Header.*X-Frame"
+    remediation:
+      recommendation: "Ajoutez X-Frame-Options DENY ou SAMEORIGIN"
+      fix_command: "add_header X-Frame-Options SAMEORIGIN always;"
+    risk:
+      cvss_score: 5.4
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-CIS-2.4
+    name: "En-tête X-Content-Type-Options"
+    description: "Prévention du MIME type sniffing"
+    severity: MEDIUM
+    category: En-têtes
+    benchmark: OWASP
+    owasp_id: "A05:2021"
+    check:
+      type: pattern
+      pattern: "X-Content-Type-Options|Header.*X-Content-Type"
+    remediation:
+      recommendation: "Ajoutez X-Content-Type-Options nosniff"
+      fix_command: "add_header X-Content-Type-Options nosniff always;"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-006
+    name: "En-tête Content-Security-Policy"
+    description: "CSP prévient les attaques XSS et d'injection de contenu"
+    severity: HIGH
+    category: En-têtes
+    benchmark: OWASP
+    owasp_id: "A03:2021"
+    check:
+      type: pattern
+      pattern: "Content-Security-Policy|Header.*Content-Security"
+    remediation:
+      recommendation: "Configurez une Content Security Policy stricte"
+      fix_command: "add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self';\" always;"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: WEB-SEC-007
+    name: "En-tête X-XSS-Protection"
+    description: "Protection XSS du navigateur activée"
+    severity: MEDIUM
+    category: En-têtes
+    benchmark: OWASP
+    owasp_id: "A03:2021"
+    check:
+      type: pattern
+      pattern: "X-XSS-Protection|Header.*X-XSS"
+    remediation:
+      recommendation: "Activez la protection XSS du navigateur"
+      fix_command: "add_header X-XSS-Protection '1; mode=block' always;"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-008
+    name: "En-tête Referrer-Policy"
+    description: "Contrôle des informations de référant transmises"
+    severity: LOW
+    category: En-têtes
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "Referrer-Policy|referrer-policy"
+    remediation:
+      recommendation: "Configurez une politique de référant restrictive"
+      fix_command: "add_header Referrer-Policy 'strict-origin-when-cross-origin' always;"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: WEB-SEC-009
+    name: "En-tête Permissions-Policy"
+    description: "Contrôle des fonctionnalités du navigateur accordées"
+    severity: LOW
+    category: En-têtes
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "Permissions-Policy|Feature-Policy"
+    remediation:
+      recommendation: "Configurez une Permissions-Policy restrictive"
+      fix_command: "add_header Permissions-Policy 'camera=(), microphone=(), geolocation=()' always;"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  # ── Contrôle d'accès ───────────────────────────────────────────────────────
+  - id: WEB-CIS-3.1
+    name: "Listage répertoires désactivé"
+    description: "Le listage automatique des fichiers expose le contenu du serveur"
+    severity: MEDIUM
+    category: Accès
+    benchmark: CIS
+    check:
+      type: directive
+      key: autoindex
+      value: "off"
+      operator: equals
+    remediation:
+      recommendation: "Désactivez autoindex sur tous les répertoires"
+      fix_command: "autoindex off;"
+    risk:
+      cvss_score: 5.3
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-010
+    name: "Méthodes HTTP restreintes"
+    description: "Seules les méthodes HTTP nécessaires (GET, POST, HEAD) doivent être autorisées"
+    severity: MEDIUM
+    category: Accès
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "limit_except|LimitExcept|limit \\$request_method"
+    remediation:
+      recommendation: "Limitez les méthodes HTTP autorisées avec limit_except"
+      fix_command: "limit_except GET POST HEAD { deny all; }"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-011
+    name: "Taille requête limitée"
+    description: "Limiter la taille des requêtes prévient les attaques DoS"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "client_max_body_size|LimitRequestBody"
+    remediation:
+      recommendation: "Limitez la taille maximale du corps des requêtes"
+      fix_command: "client_max_body_size 10M;"
+    risk:
+      cvss_score: 5.8
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-012
+    name: "Timeout requête configuré"
+    description: "Des timeouts appropriés préviennent les attaques Slowloris"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "client_body_timeout|client_header_timeout|Timeout"
+    remediation:
+      recommendation: "Configurez des timeouts pour les requêtes clients"
+      fix_command: "client_body_timeout 10; client_header_timeout 10; send_timeout 10;"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-013
+    name: "Rate limiting configuré"
+    description: "La limitation de débit prévient les attaques par force brute"
+    severity: MEDIUM
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "limit_req_zone|limit_req |mod_ratelimit|mod_qos"
+    remediation:
+      recommendation: "Configurez un rate limiting sur les routes sensibles"
+      fix_command: "limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;"
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  # ── Journalisation & Monitoring ────────────────────────────────────────────
+  - id: WEB-SEC-014
+    name: "Journalisation des accès activée"
+    description: "Les journaux d'accès doivent être activés et configurés"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "access_log|CustomLog|TransferLog"
+    remediation:
+      recommendation: "Activez la journalisation des accès"
+      fix_command: "access_log /var/log/nginx/access.log main;"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: WEB-SEC-015
+    name: "Journalisation des erreurs activée"
+    description: "Les journaux d'erreurs doivent être configurés"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    nist_id: "AU-2"
+    check:
+      type: pattern
+      pattern: "error_log|ErrorLog"
+    remediation:
+      recommendation: "Activez et configurez les journaux d'erreurs"
+      fix_command: "error_log /var/log/nginx/error.log warn;"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  # ── HTTPS & Redirection ────────────────────────────────────────────────────
+  - id: WEB-SEC-016
+    name: "Redirection HTTP vers HTTPS"
+    description: "Tout le trafic HTTP doit être redirigé vers HTTPS"
+    severity: HIGH
+    category: TLS
+    benchmark: CIS
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "return 301 https|rewrite.*https|Redirect.*https"
+    remediation:
+      recommendation: "Redirigez tout le trafic HTTP vers HTTPS"
+      fix_command: "return 301 https://$server_name$request_uri;"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  # ── Configuration générale ─────────────────────────────────────────────────
+  - id: WEB-SEC-017
+    name: "Signature serveur désactivée"
+    description: "La signature du serveur Apache ne doit pas exposer la version"
+    severity: MEDIUM
+    category: En-têtes
+    benchmark: CIS
+    check:
+      type: pattern
+      pattern: "ServerSignature Off|server_tokens off"
+    remediation:
+      recommendation: "Désactivez la signature serveur"
+      fix_command: "ServerSignature Off"
+    risk:
+      cvss_score: 5.3
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-018
+    name: "Keepalive timeout limité"
+    description: "Le timeout keepalive doit être configuré pour éviter les connexions persistantes abusives"
+    severity: LOW
+    category: Disponibilité
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "keepalive_timeout|KeepAliveTimeout"
+    remediation:
+      recommendation: "Configurez un keepalive timeout raisonnable"
+      fix_command: "keepalive_timeout 65;"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: medium
+
+  - id: WEB-SEC-019
+    name: "Symlinks non suivis"
+    description: "Le suivi de liens symboliques peut exposer des fichiers système"
+    severity: MEDIUM
+    category: Accès
+    benchmark: CIS
+    check:
+      type: pattern_absent
+      pattern: "Options.*FollowSymLinks|follow_symbolic_links"
+    remediation:
+      recommendation: "Désactivez FollowSymLinks dans la configuration Apache"
+      fix_command: "Options -FollowSymLinks"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-020
+    name: "Fichiers sensibles protégés"
+    description: "Les fichiers .env, .git, .htpasswd doivent être inaccessibles"
+    severity: HIGH
+    category: Accès
+    benchmark: Security Best Practice
+    owasp_id: "A01:2021"
+    check:
+      type: pattern
+      pattern: "location.*\\.(?:env|git|htpasswd|htaccess|bak|sql)|Files.*\\.env|deny.*\\.git"
+    remediation:
+      recommendation: "Bloquez l'accès aux fichiers sensibles"
+      fix_command: "location ~ /\\.(env|git|htpasswd|bak|sql) { deny all; }"
+    risk:
+      cvss_score: 8.5
+      exploitability: high
+      impact: critical
+
+  - id: WEB-SEC-021
+    name: "Gzip désactivé sur données sensibles"
+    description: "La compression GZIP peut exposer à l'attaque BREACH sur HTTPS"
+    severity: MEDIUM
+    category: TLS
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "gzip on|DeflateCompressionLevel"
+    remediation:
+      recommendation: "Désactivez gzip sur les réponses contenant des données sensibles"
+      fix_command: "gzip off; # ou limiter aux types MIME non-sensibles"
+    risk:
+      cvss_score: 5.9
+      exploitability: medium
+      impact: medium
+
+  - id: WEB-SEC-022
+    name: "Worker processes configurés"
+    description: "Le nombre de worker processes doit être optimisé et limité"
+    severity: LOW
+    category: Configuration
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "worker_processes|MaxRequestWorkers|ServerLimit"
+    remediation:
+      recommendation: "Configurez les workers selon les ressources disponibles"
+      fix_command: "worker_processes auto;"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: WEB-SEC-023
+    name: "Proxy headers sécurisés"
+    description: "Les en-têtes de proxy (X-Real-IP, X-Forwarded-For) doivent être sécurisés"
+    severity: MEDIUM
+    category: Accès
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "real_ip_header|set_real_ip_from|RemoteIPHeader"
+    remediation:
+      recommendation: "Configurez correctement les en-têtes de proxy"
+      fix_command: "set_real_ip_from 10.0.0.0/8; real_ip_header X-Forwarded-For;"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium

@@ -1,0 +1,614 @@
+# SSH Security Rules - CIS Benchmark Compliance
+config_type: ssh
+benchmark_version: "CIS Ubuntu Linux 22.04 LTS Benchmark v1.0.0"
+last_updated: "2024-03-16"
+
+rules:
+
+  # ── Permissions & Accès fichier ────────────────────────────────────────────
+  - id: SSH-CIS-5.2.1
+    name: "SSH Config File Permissions"
+    description: "Ensure /etc/ssh/sshd_config has restrictive permissions (600)"
+    severity: MEDIUM
+    category: Access Control
+    benchmark: CIS
+    cis_id: "5.2.1"
+    nist_id: "AC-3"
+    check:
+      type: context
+      key: file_permissions
+      value: "600"
+      operator: equals
+    remediation:
+      recommendation: "Set strict permissions on SSH configuration file"
+      fix_command: "chmod 600 /etc/ssh/sshd_config && chown root:root /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ── Contrôle d'accès utilisateurs ─────────────────────────────────────────
+  - id: SSH-CIS-5.2.2
+    name: "SSH Access Limited to Specific Users"
+    description: "Restrict SSH access using AllowUsers or AllowGroups directives"
+    severity: HIGH
+    category: Access Control
+    benchmark: CIS
+    cis_id: "5.2.2"
+    nist_id: "AC-6(1)"
+    check:
+      type: directive
+      key: AllowUsers
+      operator: exists
+    remediation:
+      recommendation: "Configure AllowUsers or AllowGroups to limit SSH access"
+      fix_command: "echo 'AllowUsers admin deployer' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: SSH-CIS-5.2.3
+    name: "SSH Logging Level"
+    description: "Ensure SSH LogLevel is set to INFO or VERBOSE"
+    severity: MEDIUM
+    category: Logging
+    benchmark: CIS
+    cis_id: "5.2.3"
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: LogLevel
+      value: "INFO"
+      operator: equals_or_better
+    remediation:
+      recommendation: "Set LogLevel to INFO or VERBOSE"
+      fix_command: "sed -i 's/^LogLevel.*/LogLevel INFO/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 4.3
+      exploitability: low
+      impact: medium
+
+  # ── Authentification ───────────────────────────────────────────────────────
+  - id: SSH-CIS-5.2.10
+    name: "Root Login Disabled"
+    description: "Direct root login via SSH must be disabled"
+    severity: CRITICAL
+    category: Authentication
+    benchmark: CIS
+    cis_id: "5.2.10"
+    nist_id: "IA-2(1)"
+    owasp_id: "A07:2021"
+    check:
+      type: directive
+      key: PermitRootLogin
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable direct root login. Use sudo for administrative tasks."
+      fix_command: "sed -i 's/^PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config && systemctl restart sshd"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: SSH-CIS-5.2.11
+    name: "Empty Passwords Prohibited"
+    description: "SSH must not allow empty passwords"
+    severity: CRITICAL
+    category: Authentication
+    benchmark: CIS
+    cis_id: "5.2.11"
+    nist_id: "IA-5(1)"
+    check:
+      type: directive
+      key: PermitEmptyPasswords
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable empty password authentication"
+      fix_command: "sed -i 's/^PermitEmptyPasswords.*/PermitEmptyPasswords no/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: SSH-SEC-001
+    name: "Password Authentication Disabled"
+    description: "Disable password authentication, use SSH keys only"
+    severity: HIGH
+    category: Authentication
+    benchmark: Security Best Practice
+    nist_id: "IA-2(1)"
+    check:
+      type: directive
+      key: PasswordAuthentication
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable password authentication and use SSH keys"
+      fix_command: "sed -i 's/^PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: SSH-SEC-003
+    name: "SSH Protocol 2 Only"
+    description: "Ensure only SSH Protocol 2 is used"
+    severity: CRITICAL
+    category: Cryptography
+    benchmark: Security Best Practice
+    nist_id: "SC-8"
+    check:
+      type: directive
+      key: Protocol
+      value: "2"
+      operator: equals
+    remediation:
+      recommendation: "Use only SSH Protocol 2"
+      fix_command: "sed -i 's/^Protocol.*/Protocol 2/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: SSH-SEC-004
+    name: "MaxAuthTries Limited"
+    description: "Limit the maximum number of authentication attempts to 4 or less"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: MaxAuthTries
+      value: "4"
+      operator: less_than_or_equal
+    remediation:
+      recommendation: "Limit authentication attempts to prevent brute force attacks"
+      fix_command: "sed -i 's/^MaxAuthTries.*/MaxAuthTries 4/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.9
+      exploitability: high
+      impact: medium
+
+  - id: SSH-SEC-005
+    name: "MaxSessions Limited"
+    description: "Limit maximum SSH sessions per connection"
+    severity: LOW
+    category: Authentication
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: MaxSessions
+      value: "4"
+      operator: less_than_or_equal
+    remediation:
+      recommendation: "Limit MaxSessions to reduce resource exhaustion risk"
+      fix_command: "echo 'MaxSessions 4' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  - id: SSH-SEC-006
+    name: "MaxStartups Limited"
+    description: "Limit unauthenticated SSH connections to prevent DoS"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: MaxStartups
+      operator: exists
+    remediation:
+      recommendation: "Set MaxStartups to limit concurrent unauthenticated connections"
+      fix_command: "echo 'MaxStartups 10:30:60' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.3
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-007
+    name: "PubkeyAuthentication Enabled"
+    description: "Public key authentication must be enabled"
+    severity: HIGH
+    category: Authentication
+    benchmark: Security Best Practice
+    nist_id: "IA-2"
+    check:
+      type: directive
+      key: PubkeyAuthentication
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Enable public key authentication for secure access"
+      fix_command: "sed -i 's/^PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: SSH-SEC-008
+    name: "HostbasedAuthentication Disabled"
+    description: "Host-based authentication must be disabled"
+    severity: HIGH
+    category: Authentication
+    benchmark: CIS
+    check:
+      type: directive
+      key: HostbasedAuthentication
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable host-based authentication"
+      fix_command: "sed -i 's/^HostbasedAuthentication.*/HostbasedAuthentication no/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: SSH-SEC-009
+    name: "IgnoreRhosts Enabled"
+    description: "SSH must ignore .rhosts files"
+    severity: HIGH
+    category: Authentication
+    benchmark: CIS
+    check:
+      type: directive
+      key: IgnoreRhosts
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Enable IgnoreRhosts to prevent rhosts-based authentication"
+      fix_command: "echo 'IgnoreRhosts yes' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.0
+      exploitability: high
+      impact: high
+
+  - id: SSH-SEC-010
+    name: "ChallengeResponseAuthentication Disabled"
+    description: "Challenge-response authentication should be disabled"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: CIS
+    check:
+      type: directive
+      key: ChallengeResponseAuthentication
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable ChallengeResponseAuthentication"
+      fix_command: "sed -i 's/^ChallengeResponseAuthentication.*/ChallengeResponseAuthentication no/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-011
+    name: "KerberosAuthentication Disabled"
+    description: "Kerberos authentication should be disabled if not used"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: KerberosAuthentication
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable Kerberos authentication if not required"
+      fix_command: "echo 'KerberosAuthentication no' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  # ── Cryptographie ──────────────────────────────────────────────────────────
+  - id: SSH-CIS-5.2.14
+    name: "Strong Ciphers Only"
+    description: "Only approved strong ciphers should be enabled"
+    severity: HIGH
+    category: Cryptography
+    benchmark: CIS
+    cis_id: "5.2.14"
+    nist_id: "SC-13"
+    check:
+      type: pattern_absent
+      pattern: "3des-cbc|aes128-cbc|aes192-cbc|aes256-cbc|arcfour|blowfish-cbc|cast128-cbc"
+    remediation:
+      recommendation: "Use only strong ciphers: aes256-gcm, aes128-gcm, aes256-ctr"
+      fix_command: "echo 'Ciphers aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: SSH-CIS-5.2.15
+    name: "Strong MAC Algorithms Only"
+    description: "Only strong MAC algorithms should be used"
+    severity: HIGH
+    category: Cryptography
+    benchmark: CIS
+    cis_id: "5.2.15"
+    nist_id: "SC-13"
+    check:
+      type: pattern_absent
+      pattern: "hmac-md5|hmac-sha1|umac-64@openssh.com|hmac-ripemd160"
+    remediation:
+      recommendation: "Use only strong MACs: hmac-sha2-512, hmac-sha2-256"
+      fix_command: "echo 'MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 6.5
+      exploitability: medium
+      impact: high
+
+  - id: SSH-SEC-012
+    name: "Strong KexAlgorithms Only"
+    description: "Only strong key exchange algorithms should be used"
+    severity: HIGH
+    category: Cryptography
+    benchmark: Security Best Practice
+    nist_id: "SC-13"
+    check:
+      type: pattern_absent
+      pattern: "diffie-hellman-group1-sha1|diffie-hellman-group14-sha1|diffie-hellman-group-exchange-sha1"
+    remediation:
+      recommendation: "Use only strong key exchange algorithms"
+      fix_command: "echo 'KexAlgorithms curve25519-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 7.0
+      exploitability: medium
+      impact: high
+
+  # ── Session & Réseau ───────────────────────────────────────────────────────
+  - id: SSH-CIS-5.2.16
+    name: "SSH Idle Timeout"
+    description: "ClientAliveInterval should be configured for idle timeout"
+    severity: MEDIUM
+    category: Session Management
+    benchmark: CIS
+    cis_id: "5.2.16"
+    nist_id: "SC-10"
+    check:
+      type: directive
+      key: ClientAliveInterval
+      value: "300"
+      operator: less_than_or_equal
+    remediation:
+      recommendation: "Configure idle timeout to 5 minutes (300 seconds)"
+      fix_command: "sed -i 's/^ClientAliveInterval.*/ClientAliveInterval 300/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 4.3
+      exploitability: low
+      impact: medium
+
+  - id: SSH-SEC-013
+    name: "ClientAliveCountMax Limited"
+    description: "ClientAliveCountMax must be set to 0 or low value"
+    severity: MEDIUM
+    category: Session Management
+    benchmark: CIS
+    check:
+      type: directive
+      key: ClientAliveCountMax
+      value: "3"
+      operator: less_than_or_equal
+    remediation:
+      recommendation: "Set ClientAliveCountMax to 0 to terminate unresponsive sessions"
+      fix_command: "sed -i 's/^ClientAliveCountMax.*/ClientAliveCountMax 0/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: medium
+
+  - id: SSH-SEC-014
+    name: "LoginGraceTime Limited"
+    description: "LoginGraceTime should be 60 seconds or less"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: CIS
+    check:
+      type: directive
+      key: LoginGraceTime
+      value: "60"
+      operator: less_than_or_equal
+    remediation:
+      recommendation: "Limit login grace time to 60 seconds"
+      fix_command: "sed -i 's/^LoginGraceTime.*/LoginGraceTime 60/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 4.3
+      exploitability: low
+      impact: medium
+
+  - id: SSH-SEC-015
+    name: "SSH Port Non-Standard"
+    description: "Consider using a non-standard port to reduce automated attacks"
+    severity: LOW
+    category: Network
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "^Port 22$"
+    remediation:
+      recommendation: "Change SSH port from default 22 to a non-standard port"
+      fix_command: "sed -i 's/^#Port 22/Port 2222/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: SSH-SEC-002
+    name: "X11 Forwarding Disabled"
+    description: "X11 forwarding should be disabled unless specifically required"
+    severity: MEDIUM
+    category: Network Security
+    benchmark: Security Best Practice
+    nist_id: "CM-7(1)"
+    check:
+      type: directive
+      key: X11Forwarding
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable X11 forwarding to reduce attack surface"
+      fix_command: "sed -i 's/^X11Forwarding.*/X11Forwarding no/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.3
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-016
+    name: "TCP Forwarding Disabled"
+    description: "AllowTcpForwarding should be disabled to prevent tunneling"
+    severity: MEDIUM
+    category: Network Security
+    benchmark: CIS
+    check:
+      type: directive
+      key: AllowTcpForwarding
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable TCP forwarding unless required"
+      fix_command: "echo 'AllowTcpForwarding no' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-017
+    name: "Agent Forwarding Disabled"
+    description: "AllowAgentForwarding should be disabled"
+    severity: MEDIUM
+    category: Network Security
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: AllowAgentForwarding
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable agent forwarding to prevent key theft"
+      fix_command: "echo 'AllowAgentForwarding no' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-018
+    name: "GatewayPorts Disabled"
+    description: "GatewayPorts should be disabled"
+    severity: MEDIUM
+    category: Network Security
+    benchmark: CIS
+    check:
+      type: directive
+      key: GatewayPorts
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable GatewayPorts to prevent remote port forwarding"
+      fix_command: "echo 'GatewayPorts no' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-019
+    name: "PermitUserEnvironment Disabled"
+    description: "PermitUserEnvironment must be disabled"
+    severity: MEDIUM
+    category: Access Control
+    benchmark: CIS
+    check:
+      type: directive
+      key: PermitUserEnvironment
+      value: "no"
+      operator: equals
+    remediation:
+      recommendation: "Disable PermitUserEnvironment to prevent environment variable injection"
+      fix_command: "echo 'PermitUserEnvironment no' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  # ── Bannière & Conformité ──────────────────────────────────────────────────
+  - id: SSH-CIS-5.2.19
+    name: "SSH Warning Banner"
+    description: "A warning banner should be displayed before authentication"
+    severity: LOW
+    category: Legal & Compliance
+    benchmark: CIS
+    cis_id: "5.2.19"
+    nist_id: "AC-8"
+    check:
+      type: directive
+      key: Banner
+      operator: exists
+    remediation:
+      recommendation: "Configure Banner directive to display warning message"
+      fix_command: "echo 'Banner /etc/issue.net' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 2.0
+      exploitability: low
+      impact: low
+
+  - id: SSH-SEC-020
+    name: "Strict Modes Enabled"
+    description: "StrictModes must be enabled to check file permissions"
+    severity: MEDIUM
+    category: Access Control
+    benchmark: CIS
+    check:
+      type: directive
+      key: StrictModes
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Enable StrictModes to enforce proper file permissions"
+      fix_command: "sed -i 's/^StrictModes.*/StrictModes yes/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  - id: SSH-SEC-021
+    name: "UsePAM Enabled"
+    description: "UsePAM should be enabled for centralized authentication control"
+    severity: MEDIUM
+    category: Authentication
+    benchmark: CIS
+    check:
+      type: directive
+      key: UsePAM
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Enable UsePAM for centralized authentication management"
+      fix_command: "sed -i 's/^UsePAM.*/UsePAM yes/' /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: SSH-SEC-022
+    name: "PrintLastLog Enabled"
+    description: "SSH should print last login information for accountability"
+    severity: LOW
+    category: Logging
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: PrintLastLog
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Enable PrintLastLog to notify users of previous logins"
+      fix_command: "echo 'PrintLastLog yes' >> /etc/ssh/sshd_config"
+    risk:
+      cvss_score: 2.5
+      exploitability: low
+      impact: low

@@ -1,0 +1,347 @@
+# Redis Security Rules
+config_type: redis
+benchmark_version: "Redis Security Best Practices v1.0"
+last_updated: "2024-03-16"
+
+rules:
+  - id: REDIS-SEC-1.1
+    name: "Authentification activée"
+    description: "Redis doit exiger un mot de passe avec requirepass"
+    severity: CRITICAL
+    category: Authentification
+    benchmark: Security Best Practice
+    nist_id: "IA-5"
+    owasp_id: "A07:2021"
+    check:
+      type: directive
+      key: "requirepass"
+      operator: exists
+    remediation:
+      recommendation: "Définissez un mot de passe fort avec requirepass"
+      fix_command: "requirepass Your_Strong_Password_Here_Min_32_Chars"
+    risk:
+      cvss_score: 9.8
+      exploitability: critical
+      impact: critical
+
+  - id: REDIS-SEC-1.2
+    name: "Bind address restreint"
+    description: "Redis ne doit pas écouter sur 0.0.0.0"
+    severity: CRITICAL
+    category: Network
+    benchmark: Security Best Practice
+    nist_id: "SC-7"
+    check:
+      type: directive
+      key: "bind"
+      value: "0.0.0.0"
+      operator: not_equals
+    remediation:
+      recommendation: "Limitez bind à localhost ou IPs spécifiques"
+      fix_command: "bind 127.0.0.1 ::1"
+    risk:
+      cvss_score: 9.1
+      exploitability: critical
+      impact: critical
+
+  - id: REDIS-SEC-2.1
+    name: "Mode protégé activé"
+    description: "Le mode protégé empêche les connexions non authentifiées"
+    severity: HIGH
+    category: Network
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "protected-mode"
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Activez protected-mode"
+      fix_command: "protected-mode yes"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: high
+
+  - id: REDIS-SEC-3.1
+    name: "Commandes dangereuses renommées"
+    description: "Les commandes FLUSHDB, FLUSHALL, CONFIG doivent être renommées ou désactivées"
+    severity: HIGH
+    category: Commands
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "rename-command\\s+(FLUSHDB|FLUSHALL|CONFIG)"
+    remediation:
+      recommendation: "Renommez ou désactivez les commandes dangereuses"
+      fix_command: |
+        rename-command FLUSHDB ""
+        rename-command FLUSHALL ""
+        rename-command CONFIG ""
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: REDIS-SEC-4.1
+    name: "TLS activé"
+    description: "Redis doit utiliser TLS pour chiffrer les communications"
+    severity: HIGH
+    category: Encryption
+    benchmark: Security Best Practice
+    nist_id: "SC-8"
+    check:
+      type: pattern
+      pattern: "tls-port|tls-cert-file"
+    remediation:
+      recommendation: "Activez TLS pour Redis 6+"
+      fix_command: |
+        tls-port 6379
+        port 0
+        tls-cert-file /path/to/redis.crt
+        tls-key-file /path/to/redis.key
+        tls-ca-cert-file /path/to/ca.crt
+    risk:
+      cvss_score: 7.4
+      exploitability: medium
+      impact: high
+
+  - id: REDIS-SEC-5.1
+    name: "Persistance sécurisée"
+    description: "Les fichiers RDB/AOF doivent avoir des permissions restrictives"
+    severity: MEDIUM
+    category: Data Security
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "dir\\s+|dbfilename\\s+"
+    remediation:
+      recommendation: "Configurez les chemins de persistance et sécurisez les permissions"
+      fix_command: |
+        dir /var/lib/redis
+        dbfilename dump.rdb
+        # chmod 600 /var/lib/redis/dump.rdb
+    risk:
+      cvss_score: 6.0
+      exploitability: medium
+      impact: medium
+
+  - id: REDIS-SEC-6.1
+    name: "Timeout client configuré"
+    description: "Un timeout doit être défini pour fermer les connexions inactives"
+    severity: LOW
+    category: Resource Management
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "timeout"
+      operator: exists
+    remediation:
+      recommendation: "Définissez un timeout (ex: 300 secondes)"
+      fix_command: "timeout 300"
+    risk:
+      cvss_score: 4.0
+      exploitability: low
+      impact: low
+
+  - id: REDIS-SEC-7.1
+    name: "Maxmemory policy définie"
+    description: "Une politique d'éviction mémoire doit être configurée"
+    severity: MEDIUM
+    category: Availability
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "maxmemory-policy"
+      operator: exists
+    remediation:
+      recommendation: "Configurez une politique d'éviction appropriée"
+      fix_command: "maxmemory-policy allkeys-lru"
+    risk:
+      cvss_score: 5.0
+      exploitability: medium
+      impact: medium
+
+  # ── ACL & Utilisateurs (Redis 6+) ─────────────────────────────────────────
+  - id: REDIS-SEC-8.1
+    name: "ACL utilisateurs configurées"
+    description: "Redis 6+ doit utiliser le système ACL pour contrôler les accès"
+    severity: HIGH
+    category: Authentification
+    benchmark: Security Best Practice
+    nist_id: "AC-3"
+    check:
+      type: pattern
+      pattern: "aclfile|user\\s+\\w+.*nopass|user\\s+default.*off"
+    remediation:
+      recommendation: "Configurez des ACL utilisateurs dans Redis 6+"
+      fix_command: "aclfile /etc/redis/users.acl\n# user default off\n# user appuser on >password ~* +@read +@write"
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high
+
+  - id: REDIS-SEC-8.2
+    name: "Utilisateur default désactivé"
+    description: "L'utilisateur par défaut Redis doit être désactivé ou limité"
+    severity: HIGH
+    category: Authentification
+    benchmark: Security Best Practice
+    owasp_id: "A07:2021"
+    check:
+      type: pattern
+      pattern: "user default.*off|user default.*nocommands"
+    remediation:
+      recommendation: "Désactivez ou limitez l'utilisateur default dans Redis 6+"
+      fix_command: "user default off"
+    risk:
+      cvss_score: 8.0
+      exploitability: high
+      impact: high
+
+  # ── Réseau avancé ──────────────────────────────────────────────────────────
+  - id: REDIS-SEC-9.1
+    name: "Port Redis non-standard"
+    description: "Utiliser un port non-standard réduit les attaques automatisées"
+    severity: LOW
+    category: Réseau
+    benchmark: Security Best Practice
+    check:
+      type: pattern_absent
+      pattern: "^port 6379"
+    remediation:
+      recommendation: "Changez le port Redis depuis le port par défaut 6379"
+      fix_command: "port 7379  # Port personnalisé"
+    risk:
+      cvss_score: 3.0
+      exploitability: low
+      impact: low
+
+  - id: REDIS-SEC-9.2
+    name: "Unix socket configuré"
+    description: "Pour l'accès local uniquement, utiliser un socket Unix est plus sécurisé"
+    severity: LOW
+    category: Réseau
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "unixsocket"
+      operator: exists
+    remediation:
+      recommendation: "Configurez un socket Unix pour les connexions locales"
+      fix_command: "unixsocket /var/run/redis/redis.sock\nunixsocketperm 700"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  # ── Données & Persistance ──────────────────────────────────────────────────
+  - id: REDIS-SEC-10.1
+    name: "AOF activé pour persistance"
+    description: "Append Only File garantit la persistance des données"
+    severity: MEDIUM
+    category: Data Security
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "appendonly"
+      value: "yes"
+      operator: equals
+    remediation:
+      recommendation: "Activez AOF pour la persistance des données"
+      fix_command: "appendonly yes\nappendfsync everysec"
+    risk:
+      cvss_score: 5.0
+      exploitability: low
+      impact: medium
+
+  - id: REDIS-SEC-10.2
+    name: "RDB saves configurés"
+    description: "Les sauvegardes RDB doivent être configurées"
+    severity: LOW
+    category: Data Security
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "^save\\s+\\d+"
+    remediation:
+      recommendation: "Configurez des sauvegardes RDB périodiques"
+      fix_command: "save 900 1\nsave 300 10\nsave 60 10000"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  # ── Logging ────────────────────────────────────────────────────────────────
+  - id: REDIS-SEC-11.1
+    name: "Journalisation activée"
+    description: "Redis doit journaliser ses activités"
+    severity: MEDIUM
+    category: Logging
+    benchmark: Security Best Practice
+    nist_id: "AU-2"
+    check:
+      type: directive
+      key: "loglevel"
+      operator: exists
+    remediation:
+      recommendation: "Configurez le niveau de log et le fichier de log"
+      fix_command: "loglevel notice\nlogfile /var/log/redis/redis-server.log"
+    risk:
+      cvss_score: 4.5
+      exploitability: low
+      impact: medium
+
+  - id: REDIS-SEC-11.2
+    name: "Fichier de log configuré"
+    description: "Les logs Redis doivent être écrits dans un fichier dédié"
+    severity: LOW
+    category: Logging
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "logfile"
+      operator: exists
+    remediation:
+      recommendation: "Configurez un fichier de log dédié"
+      fix_command: "logfile /var/log/redis/redis.log"
+    risk:
+      cvss_score: 3.5
+      exploitability: low
+      impact: low
+
+  # ── Mémoire & Performance ──────────────────────────────────────────────────
+  - id: REDIS-SEC-12.1
+    name: "Mémoire maximale configurée"
+    description: "maxmemory doit être défini pour prévenir les DoS"
+    severity: MEDIUM
+    category: Ressources
+    benchmark: Security Best Practice
+    check:
+      type: directive
+      key: "maxmemory"
+      operator: exists
+    remediation:
+      recommendation: "Définissez une limite de mémoire maximale"
+      fix_command: "maxmemory 256mb"
+    risk:
+      cvss_score: 5.5
+      exploitability: medium
+      impact: medium
+
+  - id: REDIS-SEC-12.2
+    name: "Disable dangerous commands"
+    description: "Les commandes CONFIG SET, DEBUG, SLAVEOF doivent être désactivées"
+    severity: HIGH
+    category: Commands
+    benchmark: Security Best Practice
+    check:
+      type: pattern
+      pattern: "rename-command\\s+(DEBUG|SLAVEOF|REPLICAOF|CONFIG)"
+    remediation:
+      recommendation: "Désactivez les commandes d'administration dangereuses"
+      fix_command: "rename-command DEBUG \"\"\nrename-command SLAVEOF \"\"\nrename-command CONFIG \"\""
+    risk:
+      cvss_score: 7.5
+      exploitability: high
+      impact: high

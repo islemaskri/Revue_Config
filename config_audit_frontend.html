@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Config Audit Pro </title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0f1117;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e2130;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 3px;
+        }
+
+        .terminal {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .terminal-bar {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            border-radius: 10px 10px 0 0;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red {
+            background: #ff5f56;
+        }
+
+        .dot-yellow {
+            background: #ffbd2e;
+        }
+
+        .dot-green {
+            background: #27c93f;
+        }
+
+        .terminal-title {
+            color: #8b949e;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        .cli-input-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            gap: 8px;
+        }
+
+        .cli-prompt {
+            color: #58a6ff;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .cli-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #e6edf3;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            caret-color: #58a6ff;
+        }
+
+        .cli-input::placeholder {
+            color: #484f58;
+        }
+
+        .glass-card {
+            background: rgba(22, 27, 34, 0.8);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .badge-CRITICAL {
+            background: #450a0a;
+            color: #fca5a5;
+            border: 1px solid #991b1b;
+        }
+
+        .badge-HIGH {
+            background: #431407;
+            color: #fdba74;
+            border: 1px solid #9a3412;
+        }
+
+        .badge-MEDIUM {
+            background: #422006;
+            color: #fcd34d;
+            border: 1px solid #92400e;
+        }
+
+        .badge-LOW {
+            background: #052e16;
+            color: #86efac;
+            border: 1px solid #166534;
+        }
+
+        .type-linux {
+            background: #0f2027;
+            color: #38bdf8;
+            border: 1px solid #0369a1;
+        }
+
+        .type-network {
+            background: #1a1a2e;
+            color: #c084fc;
+            border: 1px solid #7e22ce;
+        }
+
+        .type-database {
+            background: #0f2027;
+            color: #34d399;
+            border: 1px solid #047857;
+        }
+
+        .type-web {
+            background: #1c1917;
+            color: #fb923c;
+            border: 1px solid #9a3412;
+        }
+
+        .type-container {
+            background: #0c1a2e;
+            color: #60a5fa;
+            border: 1px solid #1d4ed8;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.35s ease forwards;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(88, 166, 255, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(88, 166, 255, 0);
+            }
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s ease infinite;
+        }
+
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.8s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .score-excellent {
+            stroke: #27c93f;
+        }
+
+        .score-good {
+            stroke: #58a6ff;
+        }
+
+        .score-medium {
+            stroke: #ffbd2e;
+        }
+
+        .score-bad {
+            stroke: #ff5f56;
+        }
+
+        .file-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+            border: 1px solid transparent;
+        }
+
+        .file-row:hover {
+            background: rgba(88, 166, 255, 0.06);
+            border-color: #30363d;
+        }
+
+        .file-row.selected {
+            background: rgba(88, 166, 255, 0.12);
+            border-color: #1f6feb;
+        }
+
+        .file-row.analyzed-ok {
+            border-left: 3px solid #27c93f;
+        }
+
+        .file-row.analyzed-warn {
+            border-left: 3px solid #ff5f56;
+        }
+
+        .scroll-area {
+            overflow-y: auto;
+            max-height: 340px;
+        }
+
+        .tab-btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #8b949e;
+            background: transparent;
+            border: 1px solid transparent;
+        }
+
+        .tab-btn.active {
+            background: rgba(88, 166, 255, 0.15);
+            color: #58a6ff;
+            border-color: #1f6feb;
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: #e6edf3;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .header-bg {
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%);
+            border-bottom: 1px solid #21262d;
+        }
+
+        .bar-track {
+            background: #21262d;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 8px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .result-item {
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border: 1px solid #21262d;
+            transition: border-color 0.15s;
+        }
+
+        .result-item:hover {
+            border-color: #30363d;
+        }
+
+        .result-item.compliant {
+            border-left: 3px solid #27c93f;
+        }
+
+        .result-item.non-compliant {
+            border-left: 3px solid #ff5f56;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1f6feb, #388bfd);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: #8b949e;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-ghost:hover {
+            color: #e6edf3;
+            border-color: #58a6ff;
+            background: rgba(88, 166, 255, 0.06);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        /* Auth modal */
+        .modal-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 16px;
+            padding: 32px;
+            width: 420px;
+            max-width: 95vw;
+        }
+
+        .form-input {
+            width: 100%;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #e6edf3;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: #58a6ff;
+        }
+
+        /* Supprime le chevron natif sur les inputs avec datalist */
+        .form-input::-webkit-calendar-picker-indicator { display: none !important; opacity: 0 !important; }
+        .form-input::-webkit-list-button { display: none !important; }
+
+        /* Supprime l'œil natif du navigateur sur les champs password */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear,
+        input[type="password"]::-webkit-contacts-auto-fill-button,
+        input[type="password"]::-webkit-credentials-auto-fill-button { display: none !important; visibility: hidden !important; }
+        .pwd-group input::-ms-reveal { display: none !important; }
+        .pwd-group input::-webkit-textfield-decoration-container { display: none !important; }
+
+        /* Champ mot de passe : input + bouton œil fusionnés */
+        .pwd-group {
+            display: flex;
+            align-items: stretch;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .pwd-group:focus-within { border-color: #58a6ff; }
+        .pwd-group input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            padding: 10px 14px;
+            color: #e6edf3;
+            font-size: 14px;
+        }
+        .pwd-group input::placeholder { color: #484f58; }
+        .pwd-toggle-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            background: rgba(255,255,255,0.03);
+            border: none;
+            border-left: 1px solid #21262d;
+            cursor: pointer;
+            color: #484f58;
+            transition: background 0.2s, color 0.2s;
+            flex-shrink: 0;
+        }
+        .pwd-toggle-btn:hover { background: rgba(88,166,255,0.1); color: #58a6ff; }
+        .pwd-toggle-btn.active { color: #58a6ff; background: rgba(88,166,255,0.08); }
+
+        .form-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #8b949e;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        /* Stat card */
+        .stat-card {
+            background: rgba(22, 27, 34, 0.8);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        /* History row */
+        .hist-row {
+            border-bottom: 1px solid #21262d;
+            transition: background 0.15s;
+        }
+
+        .hist-row:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        /* Sparkline bar */
+        .spark-bar {
+            display: inline-block;
+            width: 8px;
+            border-radius: 2px 2px 0 0;
+            background: #1f6feb;
+            vertical-align: bottom;
+            transition: height 0.5s;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+        const API = 'http://localhost:5000/api';
+
+        // ── API Helper ────────────────────────────────────────────────────────────────
+        async function apiFetch(path, opts = {}) {
+            const token = localStorage.getItem('jwt_token');
+            const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}), ...(opts.headers || {}) };
+            const res = await fetch(API + path, { ...opts, headers });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Erreur réseau');
+            return data;
+        }
+
+        // ── Helpers ───────────────────────────────────────────────────────────────────
+        const getScore = (a) => a?.summary?.compliance_score ?? a?.compliance_score ?? 0;
+        const getCompliant = (a) => a?.summary?.compliant ?? a?.compliant ?? 0;
+        const getNonCompl = (a) => a?.summary?.non_compliant ?? a?.non_compliant ?? 0;
+        const getTotalRules = (a) => a?.summary?.total_rules ?? a?.total_rules ?? 0;
+        const getSevBD = (a) => a?.summary?.severity_breakdown ?? a?.severity_breakdown ?? {};
+        const fmtSize = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+        const fmtDate = (s) => s ? new Date(s).toLocaleString('fr-FR') : '—';
+
+        const TYPE_ICONS = {
+            linux: { icon: 'fa-brands fa-linux', label: 'Linux/Unix', cls: 'type-linux' },
+            network: { icon: 'fa-solid fa-network-wired', label: 'Réseau', cls: 'type-network' },
+            database: { icon: 'fa-solid fa-database', label: 'Base de données', cls: 'type-database' },
+            web: { icon: 'fa-solid fa-globe', label: 'Serveur Web', cls: 'type-web' },
+            container: { icon: 'fa-brands fa-docker', label: 'Conteneur / Docker', cls: 'type-container' },
+        };
+        const SEV_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+        const SEV_COLORS = { CRITICAL: '#ef4444', HIGH: '#f97316', MEDIUM: '#eab308', LOW: '#22c55e' };
+        const SEV_LABELS = { CRITICAL: 'CRITIQUE', HIGH: 'ÉLEVÉ', MEDIUM: 'MOYEN', LOW: 'FAIBLE' };
+
+        // ── Components ────────────────────────────────────────────────────────────────
+        function ScoreRing({ score, size = 120 }) {
+            const s = Math.max(0, Math.min(100, score || 0));
+            const r = (size - 16) / 2;
+            const circ = 2 * Math.PI * r;
+            const offset = circ - (s / 100) * circ;
+            const cls = s >= 80 ? 'score-excellent' : s >= 60 ? 'score-good' : s >= 40 ? 'score-medium' : 'score-bad';
+            const tc = s >= 80 ? '#27c93f' : s >= 60 ? '#58a6ff' : s >= 40 ? '#ffbd2e' : '#ff5f56';
+            return (
+                <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+                    <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#21262d" strokeWidth="8" />
+                    <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="8"
+                        strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
+                        className={`progress-ring-circle ${cls}`} />
+                    <text x={size / 2} y={size / 2} textAnchor="middle" dy="0.35em"
+                        fill={tc} fontSize={size < 60 ? "11" : size < 100 ? "16" : "26"} fontWeight="800"
+                        fontFamily="Inter, sans-serif">{s}%</text>
+                </svg>
+            );
+        }
+        function SevBadge({ sev }) {
+            return <span className={`text-xs font-bold px-2 py-0.5 rounded-full badge-${sev}`}>{SEV_LABELS[sev] || sev}</span>;
+        }
+        function TypeBadge({ type }) {
+            const info = TYPE_ICONS[type] || TYPE_ICONS['linux'];
+            return <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${info.cls}`}><i className={`${info.icon} text-xs`} />{info.label}</span>;
+        }
+
+        // ══ AUTH MODAL ════════════════════════════════════════════════════════════════
+        function AuthModal({ onLogin }) {
+            const [mode, setMode] = useState('login');
+            const [username, setUser] = useState('');
+            const [email, setEmail] = useState('');
+            const [password, setPwd] = useState('');
+            const [confirmPwd, setConfirmPwd] = useState('');
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [showPassword, setShowPassword] = useState(false);
+            const [showConfirmPwd, setShowConfirmPwd] = useState(false);
+            const [emailSuggestions, setEmailSuggestions] = useState([]);
+            const [showSuggestions, setShowSuggestions] = useState(false);
+            const emailRef = useRef(null);
+            const [emailHistory, setEmailHistory] = useState(() => {
+                try { return JSON.parse(localStorage.getItem('email_history') || '[]'); }
+                catch { return []; }
+            });
+
+            // Filtrer les suggestions selon la saisie
+            const handleEmailChange = (val) => {
+                setEmail(val);
+                if (val.trim().length === 0) {
+                    setEmailSuggestions(emailHistory);
+                    setShowSuggestions(emailHistory.length > 0);
+                } else {
+                    const filtered = emailHistory.filter(e => e.toLowerCase().includes(val.toLowerCase()));
+                    setEmailSuggestions(filtered);
+                    setShowSuggestions(filtered.length > 0);
+                }
+            };
+
+            const selectEmail = (val) => {
+                setEmail(val);
+                setShowSuggestions(false);
+            };
+
+            const removeEmailFromHistory = (e, val) => {
+                e.stopPropagation();
+                const newHistory = emailHistory.filter(h => h !== val);
+                localStorage.setItem('email_history', JSON.stringify(newHistory));
+                setEmailHistory(newHistory);
+                setEmailSuggestions(newHistory.filter(h => h.toLowerCase().includes(email.toLowerCase())));
+            };
+
+            const submit = async () => {
+                setError(''); 
+                if (mode === 'register' && password !== confirmPwd) {
+                    setError('Les mots de passe ne correspondent pas.'); return;
+                }
+                setLoading(true);
+                try {
+                    const path = mode === 'login' ? '/auth/login' : '/auth/register';
+                    const body = mode === 'login' ? { username, password } : { username, email, password };
+                    const data = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+                    localStorage.setItem('jwt_token', data.token);
+                    onLogin(data.user, data.token);
+                    if (mode === 'register' && email) {
+                        const newHistory = Array.from(new Set([email, ...emailHistory])).slice(0, 10);
+                        localStorage.setItem('email_history', JSON.stringify(newHistory));
+                        setEmailHistory(newHistory);
+                    }
+                } catch (e) { setError(e.message); }
+                finally { setLoading(false); }
+            };
+            const handleKey = (e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') setShowSuggestions(false); };
+
+            return (
+                <div className="modal-bg" onClick={() => setShowSuggestions(false)}>
+                    <div className="modal-card fade-in-up" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#1f6feb,#388bfd)' }}>
+                                <i className="fa-solid fa-shield-halved text-white" />
+                            </div>
+                            <div>
+                                <h2 className="font-bold text-lg text-white">ConfigSecure Auditor</h2>
+                                <p className="text-xs" style={{ color: '#8b949e' }}>Revue automatisée de sécurité</p>
+                            </div>
+                        </div>
+                        <div className="flex gap-2 mb-6">
+                            {['login', 'register'].map(m => (
+                                <button key={m} onClick={() => { setMode(m); setError(''); setShowSuggestions(false); }}
+                                    className={`tab-btn flex-1 text-center ${mode === m ? 'active' : ''}`}>
+                                    {m === 'login' ? 'Connexion' : 'Inscription'}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="space-y-4">
+                            {/* Nom d'utilisateur */}
+                            <div>
+                                <label className="form-label">Nom d'utilisateur</label>
+                                <input className="form-input" value={username} onChange={e => setUser(e.target.value)} onKeyDown={handleKey} placeholder="admin" />
+                            </div>
+
+                            {/* Email avec autocomplete dropdown personnalisé */}
+                            {mode === 'register' && (
+                                <div className="relative">
+                                    <label className="form-label">Email</label>
+                                    <div className="relative">
+                                        <input
+                                            ref={emailRef}
+                                            className="form-input"
+                                            type="email"
+                                            value={email}
+                                            onChange={e => handleEmailChange(e.target.value)}
+                                            onFocus={() => { setEmailSuggestions(email ? emailHistory.filter(h => h.toLowerCase().includes(email.toLowerCase())) : emailHistory); setShowSuggestions(emailHistory.length > 0); }}
+                                            onKeyDown={handleKey}
+                                            placeholder="admin@example.com"
+                                            autoComplete="off"
+                                            style={{ paddingRight: '36px' }}
+                                        />
+                                        {email && (
+                                            <button type="button" onClick={() => { setEmail(''); setEmailSuggestions(emailHistory); setShowSuggestions(emailHistory.length > 0); emailRef.current?.focus(); }}
+                                                className="absolute inset-y-0 right-2 flex items-center" style={{ color: '#484f58', background: 'none', border: 'none', cursor: 'pointer' }}>
+                                                <i className="fa-solid fa-xmark text-xs" />
+                                            </button>
+                                        )}
+                                    </div>
+                                    {/* Dropdown suggestions */}
+                                    {showSuggestions && emailSuggestions.length > 0 && (
+                                        <div className="absolute z-50 w-full mt-1 rounded-lg overflow-hidden" style={{ background: '#161b22', border: '1px solid #30363d', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
+                                            <div className="px-3 py-1.5 flex items-center justify-between" style={{ borderBottom: '1px solid #21262d' }}>
+                                                <span className="text-xs" style={{ color: '#484f58' }}><i className="fa-solid fa-clock-rotate-left mr-1" />Emails récents</span>
+                                                <button type="button" onClick={() => { localStorage.removeItem('email_history'); setEmailHistory([]); setEmailSuggestions([]); setShowSuggestions(false); }}
+                                                    className="text-xs" style={{ color: '#484f58', background: 'none', border: 'none', cursor: 'pointer' }}>Effacer tout</button>
+                                            </div>
+                                            {emailSuggestions.map((s, i) => (
+                                                <div key={i} onClick={() => selectEmail(s)}
+                                                    className="flex items-center justify-between px-3 py-2 cursor-pointer"
+                                                    style={{ transition: 'background 0.15s' }}
+                                                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(88,166,255,0.08)'}
+                                                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+                                                    <div className="flex items-center gap-2">
+                                                        <i className="fa-regular fa-envelope text-xs" style={{ color: '#58a6ff' }} />
+                                                        <span className="text-sm" style={{ color: '#e6edf3' }}>{s}</span>
+                                                    </div>
+                                                    <button type="button" onClick={(e) => removeEmailFromHistory(e, s)}
+                                                        className="text-xs px-1" style={{ color: '#484f58', background: 'none', border: 'none', cursor: 'pointer' }}
+                                                        onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+                                                        onMouseLeave={e => e.currentTarget.style.color = '#484f58'}>
+                                                        <i className="fa-solid fa-xmark" />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Mot de passe avec œil style fusionné */}
+                            <div>
+                                <label className="form-label">Mot de passe</label>
+                                <div className="pwd-group">
+                                    <input
+                                        type={showPassword ? "text" : "password"}
+                                        value={password}
+                                        onChange={e => setPwd(e.target.value)}
+                                        onKeyDown={handleKey}
+                                        placeholder="••••••••"
+                                        autoComplete="new-password"
+                                        style={{ WebkitTextSecurity: showPassword ? 'none' : undefined }}
+                                    />
+                                    <button type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className={`pwd-toggle-btn ${showPassword ? 'active' : ''}`}
+                                        title={showPassword ? 'Masquer' : 'Afficher le mot de passe'}>
+                                        <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Confirmation mot de passe (inscription) */}
+                            {mode === 'register' && (
+                                <div>
+                                    <label className="form-label">Confirmer le mot de passe</label>
+                                    <div className="pwd-group" style={{ borderColor: confirmPwd && password !== confirmPwd ? '#ef4444' : '' }}>
+                                        <input
+                                            type={showConfirmPwd ? "text" : "password"}
+                                            value={confirmPwd}
+                                            onChange={e => setConfirmPwd(e.target.value)}
+                                            onKeyDown={handleKey}
+                                            placeholder="••••••••"
+                                            autoComplete="new-password"
+                                        />
+                                        <button type="button"
+                                            onClick={() => setShowConfirmPwd(!showConfirmPwd)}
+                                            className={`pwd-toggle-btn ${showConfirmPwd ? 'active' : ''}`}
+                                            title={showConfirmPwd ? 'Masquer' : 'Afficher'}>
+                                            <i className={`fa-solid ${showConfirmPwd ? 'fa-eye-slash' : 'fa-eye'}`} />
+                                        </button>
+                                    </div>
+                                    {confirmPwd && password !== confirmPwd && (
+                                        <p className="text-xs mt-1" style={{ color: '#ef4444' }}><i className="fa-solid fa-circle-exclamation mr-1" />Les mots de passe ne correspondent pas</p>
+                                    )}
+                                    {confirmPwd && password === confirmPwd && confirmPwd.length > 0 && (
+                                        <p className="text-xs mt-1" style={{ color: '#27c93f' }}><i className="fa-solid fa-circle-check mr-1" />Mots de passe identiques</p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        {error && <div className="mt-3 p-3 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}><i className="fa-solid fa-circle-exclamation mr-1" />{error}</div>}
+                        <button className="btn-primary w-full mt-5 justify-center" onClick={submit} disabled={loading}>
+                            {loading ? <><i className="fa-solid fa-circle-notch spin" />Connexion…</> : <><i className="fa-solid fa-right-to-bracket" />{mode === 'login' ? 'Se connecter' : 'Créer le compte'}</>}
+                        </button>
+                        {mode === 'login' && <p className="text-xs text-center mt-3" style={{ color: '#484f58' }}>Compte par défaut : <code style={{ color: '#58a6ff' }}>admin / Admin@1234</code></p>}
+                    </div>
+                </div>
+            );
+        }
+
+        // ══ HISTORY TAB ═══════════════════════════════════════════════════════════════
+        function HistoryTab({ token, onLoadAnalysis }) {
+            const [data, setData] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [page, setPage] = useState(1);
+            const [filterType, setFType] = useState('');
+            const [deleting, setDeleting] = useState(null);
+            const [loadingId, setLoadingId] = useState(null);
+
+            const handleLoadAnalysis = async (a) => {
+                setLoadingId(a.id);
+                try { await onLoadAnalysis(a); }
+                finally { setLoadingId(null); }
+            };
+
+            const load = useCallback(async () => {
+                setLoading(true);
+                try {
+                    const q = new URLSearchParams({ page, per_page: 15, ...(filterType ? { type: filterType } : {}) });
+                    const d = await apiFetch('/history?' + q);
+                    setData(d);
+                } catch (e) { console.error(e); }
+                finally { setLoading(false); }
+            }, [page, filterType]);
+
+            useEffect(() => { load(); }, [load]);
+
+            const deleteAnalysis = async (id) => {
+                setDeleting(id);
+                try {
+                    await apiFetch('/history/' + id, { method: 'DELETE' });
+                    load();
+                } catch (e) { alert(e.message); }
+                finally { setDeleting(null); }
+            };
+
+            const downloadPdf = async (id, filename) => {
+                const token = localStorage.getItem('jwt_token');
+                const res = await fetch(API + '/history/' + id + '/pdf', { headers: { 'Authorization': 'Bearer ' + token } });
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url;
+                a.download = 'audit_' + (filename || id) + '.pdf'; a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            return (
+                <div className="fade-in-up space-y-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold" style={{ color: '#8b949e' }}>FILTRER :</span>
+                            {['', 'linux', 'network', 'database', 'web', 'container'].map(t => (
+                                <button key={t} onClick={() => { setFType(t); setPage(1); }}
+                                    className={`tab-btn py-1 px-3 text-xs ${filterType === t ? 'active' : ''}`}>
+                                    {t || 'Tous'}
+                                </button>
+                            ))}
+                        </div>
+                        <button className="btn-ghost text-xs" onClick={load}><i className="fa-solid fa-rotate-right mr-1" />Rafraîchir</button>
+                    </div>
+
+                    <div className="glass-card overflow-hidden">
+                        {loading ? (
+                            <div className="flex items-center justify-center py-16"><i className="fa-solid fa-circle-notch spin text-2xl" style={{ color: '#58a6ff' }} /></div>
+                        ) : !data?.analyses?.length ? (
+                            <div className="flex flex-col items-center py-16" style={{ color: '#484f58' }}>
+                                <i className="fa-solid fa-clock-rotate-left text-4xl mb-3" />
+                                <p style={{ color: '#8b949e' }}>Aucune analyse dans l'historique</p>
+                            </div>
+                        ) : (
+                            <table className="w-full text-sm">
+                                <thead><tr style={{ background: '#161b22', borderBottom: '1px solid #21262d' }}>
+                                    {['Fichier', 'Type', 'Score', 'CRIT', 'HAUT', 'Date', 'Par', 'Actions'].map(h => (
+                                        <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: '#8b949e' }}>{h}</th>
+                                    ))}
+                                </tr></thead>
+                                <tbody>
+                                    {data.analyses.map(a => (
+                                        <tr key={a.id} className="hist-row">
+                                            <td className="px-4 py-3">
+                                                <p className="font-medium text-white truncate max-w-xs">{a.filename}</p>
+                                                <p className="text-xs truncate max-w-xs" style={{ color: '#8b949e', fontFamily: 'JetBrains Mono,monospace' }}>{a.filepath}</p>
+                                            </td>
+                                            <td className="px-4 py-3"><TypeBadge type={a.detected_type} /></td>
+                                            <td className="px-4 py-3"><ScoreRing score={a.compliance_score || 0} size={51} /></td>
+                                            <td className="px-4 py-3">{a.severity_breakdown?.CRITICAL > 0 ? <span className="badge-CRITICAL text-xs font-bold px-2 py-0.5 rounded-full">{a.severity_breakdown.CRITICAL}</span> : <span style={{ color: '#484f58' }}>—</span>}</td>
+                                            <td className="px-4 py-3">{a.severity_breakdown?.HIGH > 0 ? <span className="badge-HIGH text-xs font-bold px-2 py-0.5 rounded-full">{a.severity_breakdown.HIGH}</span> : <span style={{ color: '#484f58' }}>—</span>}</td>
+                                            <td className="px-4 py-3 text-xs" style={{ color: '#8b949e' }}>{fmtDate(a.created_at)}</td>
+                                            <td className="px-4 py-3 text-xs" style={{ color: '#8b949e' }}>{a.analyzed_by || '—'}</td>
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center gap-1">
+                                                    <button className="btn-ghost text-xs py-1 px-2" onClick={() => handleLoadAnalysis(a)} title="Voir détails" disabled={loadingId === a.id} style={{ minWidth: 60, position: 'relative' }}>
+                                                        {loadingId === a.id
+                                                            ? <><i className="fa-solid fa-circle-notch spin" style={{ marginRight: 4 }} />Chargement</>
+                                                            : <><i className="fa-solid fa-eye" style={{ marginRight: 4 }} />Détails</>
+                                                        }
+                                                    </button>
+                                                    <button className="btn-ghost text-xs py-1 px-2" onClick={() => downloadPdf(a.id, a.filename)} title="Télécharger PDF">
+                                                        <i className="fa-solid fa-file-pdf" />
+                                                    </button>
+                                                    <button className="btn-danger" onClick={() => deleteAnalysis(a.id)} disabled={deleting === a.id} title="Supprimer">
+                                                        {deleting === a.id ? <i className="fa-solid fa-circle-notch spin" /> : <i className="fa-solid fa-trash" />}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                    </div>
+
+                    {data && data.pages > 1 && (
+                        <div className="flex items-center justify-center gap-2">
+                            <button className="btn-ghost text-xs py-1 px-3" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+                                <i className="fa-solid fa-chevron-left" />
+                            </button>
+                            <span className="text-xs" style={{ color: '#8b949e' }}>Page {page} / {data.pages} — {data.total} analyses</span>
+                            <button className="btn-ghost text-xs py-1 px-3" onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={page === data.pages}>
+                                <i className="fa-solid fa-chevron-right" />
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ══ STATS TAB ══════════════════════════════════════════════════════════════════
+
+        // Graphique donut SVG
+        function DonutChart({ segments, size = 160, thickness = 28, label, sublabel }) {
+            const cx = size / 2, cy = size / 2, r = (size - thickness) / 2;
+            const circ = 2 * Math.PI * r;
+            const total = segments.reduce((s, x) => s + x.value, 0) || 1;
+            let offset = 0;
+            const arcs = segments.map(seg => {
+                const dash = (seg.value / total) * circ;
+                const gap = circ - dash;
+                const arc = { ...seg, dash, gap, offset };
+                offset += dash;
+                return arc;
+            });
+            return (
+                <div style={{ position: 'relative', width: size, height: size }}>
+                    <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+                        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#21262d" strokeWidth={thickness} />
+                        {arcs.map((arc, i) => arc.value > 0 && (
+                            <circle key={i} cx={cx} cy={cy} r={r} fill="none"
+                                stroke={arc.color} strokeWidth={thickness}
+                                strokeDasharray={`${arc.dash} ${arc.gap}`}
+                                strokeDashoffset={-arc.offset}
+                                strokeLinecap="butt" />
+                        ))}
+                    </svg>
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                        <span style={{ fontSize: size > 120 ? 22 : 16, fontWeight: 700, color: '#e6edf3', lineHeight: 1 }}>{label}</span>
+                        {sublabel && <span style={{ fontSize: 11, color: '#8b949e', marginTop: 4 }}>{sublabel}</span>}
+                    </div>
+                </div>
+            );
+        }
+
+        // Graphique barres horizontales
+        function HBarChart({ items, colorFn }) {
+            const max = Math.max(...items.map(i => i.value), 1);
+            return (
+                <div className="space-y-2">
+                    {items.map((item, i) => (
+                        <div key={i}>
+                            <div className="flex items-center justify-between mb-1">
+                                <span className="text-xs font-medium" style={{ color: '#c9d1d9' }}>{item.label}</span>
+                                <span className="text-xs font-bold" style={{ color: colorFn ? colorFn(item) : '#58a6ff' }}>{item.value}{item.suffix || ''}</span>
+                            </div>
+                            <div style={{ background: '#21262d', borderRadius: 4, height: 8, overflow: 'hidden' }}>
+                                <div style={{
+                                    height: '100%', borderRadius: 4,
+                                    width: Math.max(2, (item.value / max) * 100) + '%',
+                                    background: colorFn ? colorFn(item) : '#1f6feb',
+                                    transition: 'width 0.8s ease'
+                                }} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        // Graphique ligne SVG
+        function LineChart({ points, color = '#58a6ff', height = 80, fill = true }) {
+            if (!points || points.length < 2) return <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#484f58', fontSize: 12 }}>Aucune donnée</div>;
+            const w = 400, h = height;
+            const maxV = Math.max(...points.map(p => p.y), 1);
+            const minV = Math.min(...points.map(p => p.y), 0);
+            const range = maxV - minV || 1;
+            const xs = points.map((_, i) => (i / (points.length - 1)) * w);
+            const ys = points.map(p => h - ((p.y - minV) / range) * (h - 10) - 2);
+            const polyline = xs.map((x, i) => `${x},${ys[i]}`).join(' ');
+            const fillPoly = `${xs[0]},${h} ` + xs.map((x, i) => `${x},${ys[i]}`).join(' ') + ` ${xs[xs.length - 1]},${h}`;
+            return (
+                <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height }} preserveAspectRatio="none">
+                    {fill && <polygon points={fillPoly} fill={color} fillOpacity="0.12" />}
+                    <polyline points={polyline} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                    {points.map((p, i) => p.highlight && (
+                        <circle key={i} cx={xs[i]} cy={ys[i]} r="4" fill={color} />
+                    ))}
+                </svg>
+            );
+        }
+
+        function StatsTab({ user }) {
+            const [stats, setStats]           = useState(null);   // données API (/stats)
+            const [historyData, setHistoryData] = useState([]);   // tout l'historique de l'user
+            const [loading, setLoading]       = useState(true);
+            const [loadingHist, setLoadingHist] = useState(true);
+            const [period, setPeriod]         = useState(30);
+            const [refreshKey, setRefreshKey] = useState(0);
+
+            const refresh = () => {
+                setLoading(true); setLoadingHist(true);
+                setStats(null); setHistoryData([]);
+                setRefreshKey(k => k + 1);
+            };
+
+            // Charge les stats API (timeline, pdfs, etc.)
+            useEffect(() => {
+                apiFetch('/stats').then(setStats).catch(console.error).finally(() => setLoading(false));
+            }, [refreshKey]);
+
+            // Charge TOUT l'historique de l'utilisateur (toutes les pages)
+            useEffect(() => {
+                const fetchAllHistory = async () => {
+                    setLoadingHist(true);
+                    try {
+                        let page = 1, allRows = [];
+                        while (true) {
+                            const q = new URLSearchParams({ page, per_page: 100 });
+                            const d = await apiFetch('/history?' + q);
+                            const rows = d.analyses || [];
+                            allRows = allRows.concat(rows);
+                            if (page >= (d.pages || 1)) break;
+                            page++;
+                        }
+                        setHistoryData(allRows);
+                    } catch(e) { console.error('history fetch:', e); }
+                    finally { setLoadingHist(false); }
+                };
+                fetchAllHistory();
+            }, [refreshKey]);
+
+            const isLoading = loading || loadingHist;
+
+            if (isLoading) return (
+                <div className="flex flex-col items-center justify-center py-24 gap-3">
+                    <i className="fa-solid fa-circle-notch spin text-3xl" style={{ color: '#58a6ff' }} />
+                    <p className="text-xs" style={{ color: '#484f58' }}>
+                        {loadingHist ? 'Chargement de tout votre historique…' : 'Calcul des statistiques…'}
+                    </p>
+                </div>
+            );
+
+            // ── Calcul des stats depuis l'historique complet de l'utilisateur ──
+            const validHist = historyData.filter(a => !a.error);
+            const histTotal = validHist.length;
+            const histAvgScore = histTotal > 0
+                ? Math.round(validHist.reduce((s, a) => s + (a.compliance_score ?? 0), 0) / histTotal)
+                : 0;
+
+            // Sévérités depuis severity_breakdown de chaque analyse historique
+            const histSev = validHist.reduce((acc, a) => {
+                const sb = a.severity_breakdown ?? {};
+                acc.CRITICAL += parseInt(sb.CRITICAL || 0);
+                acc.HIGH     += parseInt(sb.HIGH     || 0);
+                acc.MEDIUM   += parseInt(sb.MEDIUM   || 0);
+                acc.LOW      += parseInt(sb.LOW      || 0);
+                return acc;
+            }, { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 });
+
+            // Répartition par type
+            const histByTypeMap = validHist.reduce((acc, a) => {
+                const t = a.detected_type || 'linux';
+                if (!acc[t]) acc[t] = { detected_type: t, count: 0, score_sum: 0 };
+                acc[t].count++;
+                acc[t].score_sum += (a.compliance_score ?? 0);
+                return acc;
+            }, {});
+            const histByType = Object.values(histByTypeMap)
+                .map(t => ({ detected_type: t.detected_type, count: t.count, avg_score: Math.round(t.score_sum / t.count) }))
+                .sort((a, b) => b.count - a.count);
+
+            // ── Fusion avec données API (timeline, pdfs — indisponibles dans /history) ──
+            const S = stats || {};
+            const totalAnalyses  = histTotal > 0 ? histTotal      : (S.total_analyses || 0);
+            const avgScore       = histTotal > 0 ? histAvgScore   : Math.round(S.avg_score || 0);
+            const totalPdfs      = S.total_pdfs || 0;
+            const byType         = histByType.length > 0 ? histByType : (S.by_type || []);
+            const timeline       = (S.timeline || []).slice(-period);
+            const sevData        = histTotal > 0 ? histSev : (S.severity_totals || { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 });
+            const totalSev       = Object.values(sevData).reduce((a, b) => a + b, 0) || 1;
+            const scoreByType    = byType.map(t => ({ detected_type: t.detected_type, avg_score: t.avg_score || 0 }));
+
+            // Top règles non conformes depuis API (calculées en DB pour être complètes)
+            const topFailingRules = S.top_failing_rules || [];
+
+            // Source label pour le sous-titre
+            const dataSource = histTotal > 0
+                ? `${histTotal} analyse(s) · tout votre historique`
+                : 'Données depuis la base de données';
+
+            const scoreColor = s => s >= 80 ? '#27c93f' : s >= 60 ? '#58a6ff' : s >= 40 ? '#ffbd2e' : '#ef4444';
+            const typeColors = { linux: '#38bdf8', network: '#c084fc', database: '#34d399', web: '#fb923c', container: '#60a5fa' };
+
+            const timelinePoints = timeline.map(t => ({ y: t.avg_score || 0 }));
+            const countPoints = timeline.map(t => ({ y: t.count || 0 }));
+            const maxCount = Math.max(...timeline.map(t => t.count || 0), 1);
+
+            return (
+                <div className="fade-in-up space-y-5">
+
+                    {/* ── Header avec refresh ── */}
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="font-bold text-white text-lg">Tableau de bord</h2>
+                            <p className="text-xs" style={{ color: '#484f58' }}>
+                                {dataSource}
+                            </p>
+                        </div>
+                        <button onClick={refresh} className="btn-ghost text-xs flex items-center gap-2">
+                            <i className="fa-solid fa-rotate-right" />Actualiser
+                        </button>
+                    </div>
+
+                    {/* ── KPI row ── */}
+                    <div className="grid grid-cols-4 gap-4">
+                        {[
+                            { label: 'Analyses totales',  val: totalAnalyses,        icon: 'fa-microscope',         color: '#58a6ff', sub: 'fichiers audités' },
+                            { label: 'Score moyen',        val: avgScore + '%',       icon: 'fa-chart-pie',          color: scoreColor(avgScore), sub: 'conformité globale' },
+                            { label: 'Vulnérabilités',     val: totalSev,             icon: 'fa-triangle-exclamation', color: '#ef4444', sub: 'toutes sévérités' },
+                            { label: 'Rapports PDF',       val: totalPdfs,            icon: 'fa-file-pdf',           color: '#f97316', sub: 'générés' },
+                        ].map(k => (
+                            <div key={k.label} className="glass-card p-4 flex items-center gap-4" style={{ borderLeft: `3px solid ${k.color}` }}>
+                                <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: k.color + '1a' }}>
+                                    <i className={`fa-solid ${k.icon}`} style={{ color: k.color, fontSize: 16 }} />
+                                </div>
+                                <div>
+                                    <p className="text-2xl font-bold" style={{ color: k.color }}>{k.val}</p>
+                                    <p className="text-xs font-semibold text-white leading-tight">{k.label}</p>
+                                    <p className="text-xs" style={{ color: '#484f58' }}>{k.sub}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* ── Ligne 2 : Donut sévérités + Score moyen + Barres types ── */}
+                    <div className="grid gap-4" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+
+                        {/* Donut sévérités */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-white text-sm">Répartition des sévérités</h3>
+                                <i className="fa-solid fa-shield-halved" style={{ color: '#8b949e', fontSize: 13 }} />
+                            </div>
+                            <div className="flex items-center gap-5">
+                                <DonutChart size={140} thickness={24}
+                                    label={totalSev} sublabel="total"
+                                    segments={[
+                                        { value: sevData.CRITICAL || 0, color: '#ef4444' },
+                                        { value: sevData.HIGH    || 0, color: '#f97316' },
+                                        { value: sevData.MEDIUM  || 0, color: '#eab308' },
+                                        { value: sevData.LOW     || 0, color: '#22c55e' },
+                                    ]} />
+                                <div className="space-y-2 flex-1">
+                                    {[
+                                        { label: 'CRITIQUE', val: sevData.CRITICAL || 0, color: '#ef4444' },
+                                        { label: 'ÉLEVÉ',    val: sevData.HIGH    || 0, color: '#f97316' },
+                                        { label: 'MOYEN',    val: sevData.MEDIUM  || 0, color: '#eab308' },
+                                        { label: 'FAIBLE',   val: sevData.LOW     || 0, color: '#22c55e' },
+                                    ].map(s => (
+                                        <div key={s.label} className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <span style={{ width: 10, height: 10, borderRadius: '50%', background: s.color, display: 'inline-block', flexShrink: 0 }} />
+                                                <span className="text-xs" style={{ color: '#8b949e' }}>{s.label}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs font-bold text-white">{s.val}</span>
+                                                <span className="text-xs" style={{ color: '#484f58' }}>{Math.round((s.val / totalSev) * 100)}%</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Donut score conformité */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-white text-sm">Score de conformité</h3>
+                                <i className="fa-solid fa-circle-check" style={{ color: '#8b949e', fontSize: 13 }} />
+                            </div>
+                            <div className="flex flex-col items-center gap-4">
+                                <DonutChart size={150} thickness={20}
+                                    label={avgScore + '%'} sublabel="conformité"
+                                    segments={[
+                                        { value: avgScore,       color: scoreColor(avgScore) },
+                                        { value: 100 - avgScore, color: '#21262d' },
+                                    ]} />
+                                <div className="w-full grid grid-cols-3 gap-2 text-center">
+                                    {[
+                                        { label: 'Excellent', range: '≥ 80%', color: '#27c93f' },
+                                        { label: 'Moyen',     range: '40-79%', color: '#ffbd2e' },
+                                        { label: 'Critique',  range: '< 40%', color: '#ef4444' },
+                                    ].map(r => (
+                                        <div key={r.label} className="rounded-lg p-2" style={{ background: r.color + '12', border: `1px solid ${r.color}30` }}>
+                                            <p className="text-xs font-bold" style={{ color: r.color }}>{r.label}</p>
+                                            <p className="text-xs" style={{ color: '#484f58' }}>{r.range}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Barres par type */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-white text-sm">Analyses par type</h3>
+                                <i className="fa-solid fa-layer-group" style={{ color: '#8b949e', fontSize: 13 }} />
+                            </div>
+                            {byType.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center h-32" style={{ color: '#484f58' }}>
+                                    <i className="fa-solid fa-chart-simple text-3xl mb-2" />
+                                    <p className="text-xs">Aucune donnée</p>
+                                </div>
+                            ) : (
+                                <HBarChart
+                                    items={byType.map(t => ({ label: TYPE_ICONS[t.detected_type]?.label || t.detected_type, value: t.count, type: t.detected_type }))}
+                                    colorFn={item => typeColors[item.type] || '#58a6ff'}
+                                />
+                            )}
+                            {byType.length > 0 && (
+                                <div className="mt-4 pt-3" style={{ borderTop: '1px solid #21262d' }}>
+                                    <div className="flex justify-between text-xs" style={{ color: '#484f58' }}>
+                                        <span>Total fichiers</span>
+                                        <span className="font-bold text-white">{totalAnalyses}</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* ── Ligne 3 : Timeline score + Activité barres ── */}
+                    <div className="grid grid-cols-2 gap-4">
+
+                        {/* Courbe score dans le temps */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-1">
+                                <h3 className="font-semibold text-white text-sm">Évolution du score moyen</h3>
+                                <div className="flex gap-1">
+                                    {[7, 14, 30].map(d => (
+                                        <button key={d} onClick={() => setPeriod(d)}
+                                            className="text-xs px-2 py-0.5 rounded"
+                                            style={{ background: period === d ? 'rgba(88,166,255,0.2)' : 'transparent', color: period === d ? '#58a6ff' : '#484f58', border: `1px solid ${period === d ? '#1f6feb' : 'transparent'}`, cursor: 'pointer' }}>
+                                            {d}j
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <p className="text-xs mb-3" style={{ color: '#484f58' }}>Score de conformité moyen sur les {period} derniers jours</p>
+                            {timelinePoints.length < 2 ? (
+                                <div className="flex items-center justify-center h-20" style={{ color: '#484f58', fontSize: 12 }}>
+                                    <i className="fa-solid fa-chart-line mr-2" />Données insuffisantes
+                                </div>
+                            ) : (
+                                <>
+                                    <LineChart points={timelinePoints} color="#58a6ff" height={90} />
+                                    <div className="flex justify-between mt-1 text-xs" style={{ color: '#484f58' }}>
+                                        <span>{timeline[0]?.day || ''}</span>
+                                        <span>{timeline[timeline.length - 1]?.day || ''}</span>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        {/* Barres verticales activité */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-1">
+                                <h3 className="font-semibold text-white text-sm">Activité d'analyse</h3>
+                                <div className="flex items-center gap-3 text-xs" style={{ color: '#8b949e' }}>
+                                    <span><span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: '#1f6feb' }} />Score ≥ 60%</span>
+                                    <span><span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: '#ef4444' }} />Score &lt; 60%</span>
+                                </div>
+                            </div>
+                            <p className="text-xs mb-3" style={{ color: '#484f58' }}>Nombre d'analyses par jour</p>
+                            {timeline.length === 0 ? (
+                                <div className="flex items-center justify-center h-24" style={{ color: '#484f58', fontSize: 12 }}>
+                                    <i className="fa-solid fa-calendar-xmark mr-2" />Aucune activité récente
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="flex items-end gap-0.5" style={{ height: 90 }}>
+                                        {timeline.map((t, i) => (
+                                            <div key={i} title={`${t.day}: ${t.count} analyse(s), score moyen ${t.avg_score || 0}%`}
+                                                style={{
+                                                    flex: 1, minWidth: 3,
+                                                    height: Math.max(3, ((t.count || 0) / maxCount) * 85) + 'px',
+                                                    background: (t.avg_score || 0) >= 60 ? '#1f6feb' : '#ef4444',
+                                                    borderRadius: '2px 2px 0 0',
+                                                    cursor: 'default',
+                                                    transition: 'opacity 0.15s',
+                                                    opacity: 0.85,
+                                                }}
+                                                onMouseEnter={e => e.currentTarget.style.opacity = '1'}
+                                                onMouseLeave={e => e.currentTarget.style.opacity = '0.85'}
+                                            />
+                                        ))}
+                                    </div>
+                                    <div className="flex justify-between mt-1 text-xs" style={{ color: '#484f58' }}>
+                                        <span>{timeline[0]?.day || ''}</span>
+                                        <span>{timeline[timeline.length - 1]?.day || ''}</span>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* ── Ligne 4 : Top règles non conformes + Score par type ── */}
+                    <div className="grid grid-cols-2 gap-4">
+
+                        {/* Top règles les plus échouées */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-white text-sm">Top règles non conformes</h3>
+                                <span className="text-xs px-2 py-0.5 rounded" style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}>
+                                    {(topFailingRules).length} règles
+                                </span>
+                            </div>
+                            {!(topFailingRules?.length) ? (
+                                <div className="flex flex-col items-center justify-center py-6" style={{ color: '#484f58' }}>
+                                    <i className="fa-solid fa-trophy text-3xl mb-2" style={{ color: '#27c93f' }} />
+                                    <p className="text-xs" style={{ color: '#8b949e' }}>Aucune règle problématique détectée</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    {(topFailingRules).slice(0, 6).map((r, i) => (
+                                        <div key={i} className="flex items-center gap-3 p-2 rounded-lg" style={{ background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.1)' }}>
+                                            <span className="text-xs font-bold w-5 text-center" style={{ color: '#484f58' }}>{i + 1}</span>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-xs font-semibold text-white truncate">{r.name || r.rule_id}</p>
+                                                <p className="text-xs" style={{ color: '#8b949e' }}>{r.rule_id} · {r.category}</p>
+                                            </div>
+                                            <div className="text-right flex-shrink-0">
+                                                <SevBadge sev={r.severity} />
+                                                <p className="text-xs mt-0.5" style={{ color: '#484f58' }}>{r.count}×</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Score moyen par type */}
+                        <div className="glass-card p-5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-white text-sm">Score moyen par type</h3>
+                                <i className="fa-solid fa-ranking-star" style={{ color: '#8b949e', fontSize: 13 }} />
+                            </div>
+                            {!(scoreByType?.length) && byType.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-6" style={{ color: '#484f58' }}>
+                                    <i className="fa-solid fa-chart-bar text-3xl mb-2" />
+                                    <p className="text-xs">Aucune donnée disponible</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {(scoreByType).map((t, i) => {
+                                        const sc = t.avg_score || 0;
+                                        const info = TYPE_ICONS[t.detected_type] || TYPE_ICONS['linux'];
+                                        return (
+                                            <div key={i}>
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <i className={`${info.icon} text-xs`} style={{ color: typeColors[t.detected_type] || '#58a6ff' }} />
+                                                        <span className="text-xs font-medium" style={{ color: '#c9d1d9' }}>{info.label}</span>
+                                                    </div>
+                                                    <span className="text-xs font-bold" style={{ color: scoreColor(sc) }}>{sc}%</span>
+                                                </div>
+                                                <div style={{ background: '#21262d', borderRadius: 4, height: 8, overflow: 'hidden' }}>
+                                                    <div style={{ height: '100%', borderRadius: 4, width: sc + '%', background: scoreColor(sc), transition: 'width 0.8s ease' }} />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                </div>
+            );
+        }
+
+        // ══ ADMIN TAB ═════════════════════════════════════════════════════════════════
+        function AdminTab() {
+            const [users, setUsers] = useState([]);
+            const [loading, setLoading] = useState(true);
+
+            const load = () => { setLoading(true); apiFetch('/admin/users').then(setUsers).catch(console.error).finally(() => setLoading(false)); };
+            useEffect(() => { load(); }, []);
+
+            const toggle = async (uid, field, val) => {
+                try { await apiFetch('/admin/users/' + uid, { method: 'PATCH', body: JSON.stringify({ [field]: val }) }); load(); }
+                catch (e) { alert(e.message); }
+            };
+
+            return (
+                <div className="fade-in-up">
+                    <div className="glass-card overflow-hidden">
+                        <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: '#21262d' }}>
+                            <h3 className="font-semibold text-white">Gestion des utilisateurs</h3>
+                            <button className="btn-ghost text-xs" onClick={load}><i className="fa-solid fa-rotate-right mr-1" />Rafraîchir</button>
+                        </div>
+                        {loading ? <div className="flex items-center justify-center py-12"><i className="fa-solid fa-circle-notch spin text-xl" style={{ color: '#58a6ff' }} /></div> : (
+                            <table className="w-full text-sm">
+                                <thead><tr style={{ background: '#161b22', borderBottom: '1px solid #21262d' }}>
+                                    {['Utilisateur', 'Email', 'Rôle', 'Statut', 'Dernière connexion', 'Actions'].map(h => (
+                                        <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: '#8b949e' }}>{h}</th>
+                                    ))}
+                                </tr></thead>
+                                <tbody>
+                                    {users.map(u => (
+                                        <tr key={u.id} className="hist-row">
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: 'rgba(88,166,255,0.15)', color: '#58a6ff' }}>
+                                                        {u.username[0].toUpperCase()}
+                                                    </div>
+                                                    <span className="font-medium text-white">{u.username}</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3 text-xs" style={{ color: '#8b949e' }}>{u.email}</td>
+                                            <td className="px-4 py-3">
+                                                <select value={u.role} onChange={e => toggle(u.id, 'role', e.target.value)}
+                                                    className="text-xs rounded px-2 py-1" style={{ background: '#0d1117', border: '1px solid #30363d', color: '#e6edf3' }}>
+                                                    <option value="admin">admin</option>
+                                                    <option value="analyst">analyst</option>
+                                                </select>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <button onClick={() => toggle(u.id, 'is_active', !u.is_active)}
+                                                    className="text-xs px-2 py-1 rounded font-semibold" style={{
+                                                        background: u.is_active ? 'rgba(39,201,63,0.15)' : 'rgba(239,68,68,0.15)',
+                                                        color: u.is_active ? '#27c93f' : '#ef4444',
+                                                        border: `1px solid ${u.is_active ? 'rgba(39,201,63,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                                                        cursor: 'pointer'
+                                                    }}>
+                                                    {u.is_active ? '● Actif' : '○ Inactif'}
+                                                </button>
+                                            </td>
+                                            <td className="px-4 py-3 text-xs" style={{ color: '#8b949e' }}>{fmtDate(u.last_login)}</td>
+                                            <td className="px-4 py-3 text-xs" style={{ color: '#484f58' }}>{fmtDate(u.created_at)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // ══ MAIN APP ══════════════════════════════════════════════════════════════════
+        function App() {
+            const [user, setUser] = useState(null);
+            const [token, setToken] = useState(null);
+            const [tab, setTab] = useState('scan');
+            const [sysInfo, setSysInfo] = useState(null);
+
+            // Scan state
+            const [scanPath, setScanPath] = useState('');
+            const [scanning, setScanning] = useState(false);
+            const [scanResult, setScanResult] = useState(null);
+            const [scanError, setScanError] = useState('');
+            const [selectedFiles, setSelectedFiles] = useState([]);
+
+            // Analysis state
+            const [analyzing, setAnalyzing] = useState(false);
+            const [analyses, setAnalyses] = useState([]);
+            const [activeAnalysis, setActiveAnalysis] = useState(null);
+            const [viewTab, setViewTab] = useState('overview');
+            const [filterSev, setFilterSev] = useState('ALL');
+            const [filterCompliant, setFilterCompliant] = useState('ALL');
+            const pathRef = useRef(null);
+
+            // ── Boot ──────────────────────────────────────────────────────────────────
+            useEffect(() => {
+                const saved = localStorage.getItem('jwt_token');
+                if (saved) {
+                    apiFetch('/auth/me').then(u => { setUser(u); setToken(saved); }).catch(() => localStorage.removeItem('jwt_token'));
+                }
+            }, []);
+
+            useEffect(() => {
+                if (user) {
+                    apiFetch('/system-info').then(setSysInfo).catch(() => { });
+                    pathRef.current?.focus();
+                }
+            }, [user]);
+
+            const onLogin = (u, t) => { setUser(u); setToken(t); };
+            const onLogout = async () => {
+                try { await apiFetch('/auth/logout', { method: 'POST' }); } catch (e) { }
+                localStorage.removeItem('jwt_token'); setUser(null); setToken(null);
+            };
+
+            // ── Scan ──────────────────────────────────────────────────────────────────
+            const handleScan = useCallback(async () => {
+                if (!scanPath.trim()) return;
+                setScanning(true); setScanError(''); setScanResult(null); setSelectedFiles([]);
+                try {
+                    const d = await apiFetch('/scan', { method: 'POST', body: JSON.stringify({ path: scanPath.trim() }) });
+                    setScanResult(d);
+                } catch (e) { setScanError(e.message); }
+                finally { setScanning(false); }
+            }, [scanPath]);
+
+            const toggleFile = (fp) => setSelectedFiles(prev => prev.includes(fp) ? prev.filter(x => x !== fp) : [...prev, fp]);
+
+            const handleAnalyze = useCallback(async () => {
+                if (!selectedFiles.length) return;
+                setAnalyzing(true);
+                try {
+                    const d = await apiFetch('/analyze/batch', { method: 'POST', body: JSON.stringify({ filepaths: selectedFiles }) });
+                    setAnalyses(d.results);
+                    if (d.results.length) { setActiveAnalysis(d.results[0]); setTab('results'); setFilterSev('ALL'); setFilterCompliant('ALL'); }
+                } catch (e) { setScanError(e.message); }
+                finally { setAnalyzing(false); }
+            }, [selectedFiles]);
+
+            const handleAnalyzeSingle = useCallback(async (fp) => {
+                setAnalyzing(true);
+                try {
+                    const d = await apiFetch('/analyze', { method: 'POST', body: JSON.stringify({ filepath: fp }) });
+                    setAnalyses(prev => { const i = prev.findIndex(a => a.filepath === fp); if (i >= 0) { const n = [...prev]; n[i] = d; return n; } return [...prev, d]; });
+                    setActiveAnalysis(d); setTab('results'); setFilterSev('ALL'); setFilterCompliant('ALL');
+                } catch (e) { setScanError(e.message); }
+                finally { setAnalyzing(false); }
+            }, []);
+
+            const exportPdf = async (analysis) => {
+                const t = localStorage.getItem('jwt_token');
+                const res = await fetch(API + '/report/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t }, body: JSON.stringify({ analysis }) });
+                if (!res.ok) { alert('Erreur PDF'); return; }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = 'audit_' + (analysis.filename || 'config') + '.pdf'; a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const [historyLoading, setHistoryLoading] = useState(false);
+
+            const loadFromHistory = async (a) => {
+                // Si les résultats complets sont déjà présents, on les utilise directement
+                if (a.results && a.results.length > 0) {
+                    const analysis = {
+                        ...a,
+                        summary: a.summary || {
+                            compliance_score: a.compliance_score,
+                            compliant: a.compliant_count,
+                            non_compliant: a.non_compliant_count,
+                            total_rules: a.total_rules,
+                            severity_breakdown: a.severity_breakdown
+                        },
+                    };
+                    setActiveAnalysis(analysis);
+                    if (!analyses.find(x => x.id === a.id)) setAnalyses(prev => [analysis, ...prev]);
+                    setTab('results'); setViewTab('overview'); setFilterSev('ALL'); setFilterCompliant('ALL');
+                    return;
+                }
+                // Sinon on charge le détail complet depuis l'API
+                setHistoryLoading(true);
+                try {
+                    const full = await apiFetch('/history/' + a.id);
+                    const analysis = {
+                        ...full,
+                        summary: full.summary || {
+                            compliance_score: full.compliance_score,
+                            compliant: full.compliant_count,
+                            non_compliant: full.non_compliant_count,
+                            total_rules: full.total_rules,
+                            severity_breakdown: full.severity_breakdown
+                        },
+                        results: full.results || [],
+                        filename: full.filename || a.filename,
+                        detected_type: full.detected_type || a.detected_type,
+                        filepath: full.filepath || a.filepath,
+                        benchmark: full.benchmark || a.benchmark,
+                        analyzed_by: full.analyzed_by || a.analyzed_by,
+                    };
+                    setActiveAnalysis(analysis);
+                    if (!analyses.find(x => x.id === full.id)) setAnalyses(prev => [analysis, ...prev]);
+                    setTab('results'); setViewTab('overview'); setFilterSev('ALL'); setFilterCompliant('ALL');
+                } catch (e) {
+                    alert('Erreur lors du chargement des détails : ' + e.message);
+                } finally {
+                    setHistoryLoading(false);
+                }
+            };
+
+            const filteredResults = activeAnalysis?.results?.filter(r => {
+                const sevOk = filterSev === 'ALL' || r.severity === filterSev;
+                const compOk = filterCompliant === 'ALL' || (filterCompliant === 'PASS' && r.compliant) || (filterCompliant === 'FAIL' && !r.compliant);
+                return sevOk && compOk;
+            }) || [];
+
+            if (!user) return <AuthModal onLogin={onLogin} />;
+
+            const TABS = [
+                { id: 'scan', icon: 'fa-solid fa-terminal', label: 'Scanner' },
+                { id: 'results', icon: 'fa-solid fa-chart-bar', label: `Résultats${analyses.length ? ' (' + analyses.length + ')' : ''}` },
+                { id: 'batch', icon: 'fa-solid fa-layer-group', label: 'Vue globale' },
+                { id: 'history', icon: 'fa-solid fa-clock-rotate-left', label: 'Historique' },
+                { id: 'stats', icon: 'fa-solid fa-chart-line', label: 'Statistiques' },
+                ...(user.role === 'admin' ? [{ id: 'admin', icon: 'fa-solid fa-users-gear', label: 'Administration' }] : []),
+            ];
+
+            return (
+                <div className="min-h-screen" style={{ background: '#0f1117' }}>
+                    {/* Header */}
+                    <div className="header-bg px-6 py-4 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#1f6feb,#388bfd)' }}>
+                                <i className="fa-solid fa-shield-halved text-white text-sm" />
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-base text-white leading-tight">ConfigSecure Auditor</h1>
+                                <p className="text-xs" style={{ color: '#8b949e' }}>Revue automatisée de sécurité</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs">
+                            {sysInfo && (
+                                <span className="px-2 py-1 rounded text-xs" style={{ background: sysInfo.is_windows ? 'rgba(0,120,212,0.15)' : 'rgba(39,201,63,0.1)', color: sysInfo.is_windows ? '#60a5fa' : '#86efac' }}>
+                                    <i className={`fa-brands fa-${sysInfo.is_windows ? 'windows' : 'linux'} mr-1`} />{sysInfo.os}
+                                </span>
+                            )}
+                            {sysInfo && (
+                                <span className="text-xs px-2 py-1 rounded" style={{ background: sysInfo.db_status === 'connected' ? 'rgba(39,201,63,0.1)' : 'rgba(239,68,68,0.1)', color: sysInfo.db_status === 'connected' ? '#86efac' : '#f87171' }}>
+                                    <i className="fa-solid fa-database mr-1" />PostgreSQL {sysInfo.db_status === 'connected' ? '✓' : '✗'}
+                                </span>
+                            )}
+                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid #30363d' }}>
+                                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: 'rgba(88,166,255,0.2)', color: '#58a6ff' }}>{user.username[0].toUpperCase()}</div>
+                                <span className="text-white font-medium">{user.username}</span>
+                                <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: user.role === 'admin' ? 'rgba(192,132,252,0.2)' : 'rgba(88,166,255,0.15)', color: user.role === 'admin' ? '#c084fc' : '#58a6ff' }}>{user.role}</span>
+                            </div>
+                            <button onClick={onLogout} className="btn-ghost text-xs py-1.5 px-3"><i className="fa-solid fa-right-from-bracket mr-1" />Déconnexion</button>
+                        </div>
+                    </div>
+
+                    <div className="max-w-7xl mx-auto px-4 py-6">
+                        {/* Tabs */}
+                        <div className="flex gap-2 mb-6 flex-wrap">
+                            {TABS.map(t => (
+                                <button key={t.id} onClick={() => setTab(t.id)} className={`tab-btn ${tab === t.id ? 'active' : ''}`}>
+                                    <i className={`${t.icon} mr-2`} />{t.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* ══ SCAN ══ */}
+                        {tab === 'scan' && (
+                            <div className="fade-in-up space-y-4">
+                                <div className="terminal">
+                                    <div className="terminal-bar">
+                                        <span className="terminal-dot dot-red" /><span className="terminal-dot dot-yellow" /><span className="terminal-dot dot-green" />
+                                        <span className="terminal-title">
+                                            Scan de configurations – chemin absolu
+                                            {sysInfo && <span className="ml-3 px-2 py-0.5 rounded text-xs font-semibold" style={{ background: sysInfo.is_windows ? 'rgba(0,120,212,0.2)' : 'rgba(39,201,63,0.15)', color: sysInfo.is_windows ? '#60a5fa' : '#86efac' }}>
+                                                <i className={`fa-brands fa-${sysInfo.is_windows ? 'windows' : 'linux'} mr-1`} />Serveur {sysInfo.os}
+                                            </span>}
+                                        </span>
+                                    </div>
+                                    <div className="cli-input-wrapper">
+                                        <span className="cli-prompt"><i className="fa-solid fa-chevron-right text-xs mr-1" />audit<span style={{ color: '#8b949e' }}>@</span>scanner<span style={{ color: '#8b949e' }}>:</span>~$</span>
+                                        <span className="cli-prompt mr-1" style={{ color: '#c084fc' }}>scan</span>
+                                        <input ref={pathRef} className="cli-input" value={scanPath}
+                                            onChange={e => setScanPath(e.target.value)}
+                                            onKeyDown={e => e.key === 'Enter' && handleScan()}
+                                            placeholder={sysInfo?.is_windows ? 'C:\\ProgramData\\MySQL  ou  C:\\nginx\\conf' : '/etc  ou  /etc/ssh/sshd_config'} />
+                                        {scanPath && <button onClick={() => { setScanPath(''); setScanResult(null); setScanError(''); }} style={{ color: '#484f58', background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px' }}><i className="fa-solid fa-xmark" /></button>}
+                                    </div>
+                                    <div className="px-4 pb-3 flex flex-wrap gap-2">
+                                        {(sysInfo?.suggested_paths || []).map(p => (
+                                            <button key={p} onClick={() => setScanPath(p)} className="text-xs px-2 py-1 rounded" style={{ background: 'rgba(88,166,255,0.07)', color: '#58a6ff', border: '1px solid rgba(88,166,255,0.2)', cursor: 'pointer', fontFamily: 'JetBrains Mono,monospace' }}>{p}</button>
+                                        ))}
+                                    </div>
+                                    {sysInfo && <div className="px-4 pb-3">
+                                        <p className="text-xs" style={{ color: '#484f58' }}>
+                                            <i className="fa-solid fa-circle-info mr-1" />
+                                            {sysInfo.is_windows ? <>Backend Windows — utilisez <code style={{ color: '#58a6ff' }}>C:\dossier\...</code> ou <code style={{ color: '#58a6ff' }}>C:/dossier/...</code></> : <>Backend {sysInfo.os} — chemins absolus Unix</>}
+                                        </p>
+                                    </div>}
+                                </div>
+                                <div className="flex gap-3 items-center">
+                                    <button className="btn-primary pulse-glow" onClick={handleScan} disabled={!scanPath.trim() || scanning}>
+                                        {scanning ? <><i className="fa-solid fa-circle-notch spin" />Scan en cours…</> : <><i className="fa-solid fa-magnifying-glass" />Lancer le scan</>}
+                                    </button>
+                                </div>
+                                {scanError && (
+                                    <div className="glass-card p-4 flex items-start gap-3 fade-in-up" style={{ borderColor: '#991b1b', background: 'rgba(69,10,10,0.4)' }}>
+                                        <i className="fa-solid fa-triangle-exclamation mt-0.5" style={{ color: '#ef4444' }} />
+                                        <div>
+                                            <p className="font-semibold text-sm" style={{ color: '#fca5a5' }}>Erreur</p>
+                                            <p className="text-xs mt-1" style={{ color: '#f87171' }}>{scanError}</p>
+                                            {sysInfo?.is_windows && scanError.includes('introuvable') && (
+                                                <div className="mt-2 p-2 rounded text-xs" style={{ background: 'rgba(0,120,212,0.15)', color: '#93c5fd', border: '1px solid rgba(0,120,212,0.3)' }}>
+                                                    <i className="fa-brands fa-windows mr-1" /><strong>Windows</strong> — ex: <code>C:\Users\{'{'}nom{'}'}\Desktop</code> ou <code>C:\ProgramData\MySQL</code>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                                {scanResult && (
+                                    <div className="fade-in-up space-y-4">
+                                        <div className="glass-card p-4 flex items-center justify-between">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(88,166,255,0.12)' }}>
+                                                    <i className="fa-solid fa-folder-open" style={{ color: '#58a6ff' }} />
+                                                </div>
+                                                <div>
+                                                    <p className="font-semibold text-sm text-white">{scanResult.files_found} fichier(s) trouvé(s)</p>
+                                                    <p className="text-xs mt-0.5" style={{ color: '#8b949e', fontFamily: 'JetBrains Mono,monospace' }}>{scanResult.path}</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <button onClick={() => setSelectedFiles(scanResult.files.map(f => f.path))} className="btn-ghost text-xs"><i className="fa-solid fa-check-double mr-1" />Tout sélectionner</button>
+                                                <button onClick={() => setSelectedFiles([])} className="btn-ghost text-xs"><i className="fa-solid fa-xmark mr-1" />Désélectionner</button>
+                                            </div>
+                                        </div>
+                                        {scanResult.files.length === 0 ? (
+                                            <div className="glass-card p-10 text-center"><i className="fa-solid fa-folder-open text-4xl mb-3" style={{ color: '#30363d' }} /><p style={{ color: '#8b949e' }}>Aucun fichier de configuration trouvé.</p></div>
+                                        ) : (
+                                            <div className="glass-card p-3">
+                                                <div className="scroll-area pr-1">
+                                                    {scanResult.files.map(f => {
+                                                        const af = analyses.find(a => a.filepath === f.path);
+                                                        const isSelected = selectedFiles.includes(f.path);
+                                                        const rowCls = af ? (getScore(af) >= 60 ? 'analyzed-ok' : 'analyzed-warn') : '';
+                                                        return (
+                                                            <div key={f.path} className={`file-row ${isSelected ? 'selected' : ''} ${rowCls}`} onClick={() => toggleFile(f.path)}>
+                                                                <div className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style={{ background: isSelected ? '#1f6feb' : 'transparent', border: `2px solid ${isSelected ? '#388bfd' : '#30363d'}` }}>
+                                                                    {isSelected && <i className="fa-solid fa-check text-white" style={{ fontSize: '10px' }} />}
+                                                                </div>
+                                                                <i className="fa-solid fa-file-code text-sm flex-shrink-0" style={{ color: '#58a6ff' }} />
+                                                                <div className="flex-1 min-w-0">
+                                                                    <p className="text-sm font-medium text-white truncate">{f.filename}</p>
+                                                                    <p className="text-xs truncate" style={{ color: '#8b949e', fontFamily: 'JetBrains Mono,monospace' }}>{f.path}</p>
+                                                                </div>
+                                                                <div className="flex items-center gap-3 flex-shrink-0">
+                                                                    <span className="text-xs" style={{ color: '#8b949e' }}>{fmtSize(f.size)}</span>
+                                                                    {af ? (
+                                                                        <div className="flex items-center gap-1.5">
+                                                                            <ScoreRing score={getScore(af)} size={36} />
+                                                                            <button onClick={e => { e.stopPropagation(); setActiveAnalysis(af); setFilterSev('ALL'); setFilterCompliant('ALL'); setTab('results'); }} className="btn-ghost text-xs py-1 px-2"><i className="fa-solid fa-chart-bar mr-1" />Voir</button>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <button onClick={e => { e.stopPropagation(); handleAnalyzeSingle(f.path); }} className="btn-ghost text-xs py-1 px-2" disabled={analyzing}><i className="fa-solid fa-play mr-1" />Analyser</button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {selectedFiles.length > 0 && (
+                                            <div className="flex items-center gap-3">
+                                                <button className="btn-primary" onClick={handleAnalyze} disabled={analyzing}>
+                                                    {analyzing ? <><i className="fa-solid fa-circle-notch spin" />Analyse…</> : <><i className="fa-solid fa-microscope" />Analyser {selectedFiles.length} fichier(s)</>}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* ══ RESULTS ══ */}
+                        {tab === 'results' && (
+                            <div className="fade-in-up">
+                                {analyses.length === 0 ? (
+                                    <div className="glass-card p-16 text-center">
+                                        <i className="fa-solid fa-chart-bar text-5xl mb-4" style={{ color: '#30363d' }} />
+                                        <p className="font-semibold text-white mb-2">Aucune analyse disponible</p>
+                                        <button className="btn-primary mt-2" onClick={() => setTab('scan')}><i className="fa-solid fa-terminal" />Aller au scanner</button>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-12 gap-4">
+                                        <div className="col-span-3">
+                                            <div className="glass-card p-3 space-y-1">
+                                                <p className="text-xs font-semibold mb-2 px-2" style={{ color: '#8b949e' }}>FICHIERS ANALYSÉS</p>
+                                                {analyses.map((a, i) => (
+                                                    <div key={i} onClick={() => { setActiveAnalysis(a); setViewTab('overview'); setFilterSev('ALL'); setFilterCompliant('ALL'); }}
+                                                        className={`file-row ${activeAnalysis === a ? 'selected' : ''}`} style={{ padding: '8px 10px' }}>
+                                                        <ScoreRing score={getScore(a)} size={52} />
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-xs font-medium text-white truncate">{a.filename || a.filepath?.split(/[\\/]/).pop()}</p>
+                                                            <TypeBadge type={a.detected_type} />
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        {activeAnalysis && (
+                                            <div className="col-span-9 space-y-4">
+                                                <div className="glass-card p-5">
+                                                    <div className="flex items-start justify-between">
+                                                        <div className="flex items-center gap-4">
+                                                            <ScoreRing score={getScore(activeAnalysis)} size={90} />
+                                                            <div>
+                                                                <div className="flex items-center gap-2 mb-1">
+                                                                    <h2 className="font-bold text-lg text-white">{activeAnalysis.filename}</h2>
+                                                                    <TypeBadge type={activeAnalysis.detected_type} />
+                                                                    {activeAnalysis.analysis_id && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'rgba(39,201,63,0.1)', color: '#86efac' }}>ID #{activeAnalysis.analysis_id}</span>}
+                                                                </div>
+                                                                <p className="text-xs mb-2" style={{ color: '#8b949e', fontFamily: 'JetBrains Mono,monospace' }}>{activeAnalysis.filepath}</p>
+                                                                <p className="text-xs mb-2" style={{ color: '#8b949e' }}>Référentiel : <span className="text-white font-medium">{activeAnalysis.benchmark}</span></p>
+                                                                <div className="flex gap-4 text-sm">
+                                                                    <span className="flex items-center gap-1.5"><i className="fa-solid fa-check-circle" style={{ color: '#27c93f' }} /><span className="font-bold text-white">{getCompliant(activeAnalysis)}</span><span style={{ color: '#8b949e' }}>conformes</span></span>
+                                                                    <span className="flex items-center gap-1.5"><i className="fa-solid fa-times-circle" style={{ color: '#ef4444' }} /><span className="font-bold text-white">{getNonCompl(activeAnalysis)}</span><span style={{ color: '#8b949e' }}>non conformes</span></span>
+                                                                    <span className="flex items-center gap-1.5"><i className="fa-solid fa-list-check" style={{ color: '#58a6ff' }} /><span className="font-bold text-white">{getTotalRules(activeAnalysis)}</span><span style={{ color: '#8b949e' }}>règles</span></span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <button className="btn-primary" onClick={() => exportPdf(activeAnalysis)}><i className="fa-solid fa-file-pdf" />Exporter PDF</button>
+                                                    </div>
+                                                    <div className="mt-4 grid grid-cols-4 gap-3">
+                                                        {SEV_ORDER.map(sev => {
+                                                            const cnt = getSevBD(activeAnalysis)[sev] || 0;
+                                                            const total = getTotalRules(activeAnalysis) || 1;
+                                                            return (
+                                                                <div key={sev} className="rounded-lg p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid #21262d' }}>
+                                                                    <div className="flex items-center justify-between mb-2"><SevBadge sev={sev} /><span className="font-bold text-white">{cnt}</span></div>
+                                                                    <div className="bar-track"><div className="bar-fill" style={{ width: Math.min((cnt / total) * 100 * 3, 100) + '%', background: SEV_COLORS[sev] }} /></div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    {[{ id: 'overview', label: "Vue d'ensemble" }, { id: 'details', label: 'Détail des règles' }].map(t => (
+                                                        <button key={t.id} onClick={() => setViewTab(t.id)} className={`tab-btn ${viewTab === t.id ? 'active' : ''}`}>{t.label}</button>
+                                                    ))}
+                                                </div>
+                                                {viewTab === 'overview' && (
+                                                    <div className="glass-card p-5">
+                                                        <h3 className="font-semibold text-white mb-4">Non-conformités critiques</h3>
+                                                        {activeAnalysis.results?.filter(r => !r.compliant && r.severity === 'CRITICAL').length === 0 ? (
+                                                            <div className="flex items-center gap-2 p-4 rounded-lg" style={{ background: 'rgba(39,201,63,0.08)', border: '1px solid rgba(39,201,63,0.2)' }}><i className="fa-solid fa-shield-check text-xl" style={{ color: '#27c93f' }} /><p className="text-sm" style={{ color: '#86efac' }}>Aucune non-conformité critique</p></div>
+                                                        ) : (
+                                                            <div className="space-y-2">
+                                                                {activeAnalysis.results?.filter(r => !r.compliant && r.severity === 'CRITICAL').map(r => (
+                                                                    <div key={r.rule_id} className="result-item non-compliant" style={{ background: 'rgba(69,10,10,0.3)' }}>
+                                                                        <div className="flex items-start gap-3"><i className="fa-solid fa-triangle-exclamation mt-0.5" style={{ color: '#ef4444' }} /><div><p className="text-sm font-semibold text-white">{r.name}</p><p className="text-xs font-bold mt-1 text-red-400">{r.finding}</p><p className="text-xs mt-1" style={{ color: '#fca5a5' }}>{r.recommendation}</p></div></div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                        <h3 className="font-semibold text-white mb-4 mt-6">Conformités validées</h3>
+                                                        <div className="space-y-2">
+                                                            {activeAnalysis.results?.filter(r => r.compliant).map(r => (
+                                                                <div key={r.rule_id} className="result-item compliant" style={{ background: 'rgba(39,201,63,0.04)' }}>
+                                                                    <div className="flex items-center gap-3"><i className="fa-solid fa-circle-check" style={{ color: '#27c93f' }} /><p className="text-sm text-white">{r.name}</p></div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                {viewTab === 'details' && (
+                                                    <div className="glass-card p-5">
+                                                        <div className="flex items-center gap-3 mb-4 flex-wrap">
+                                                            <span className="text-xs font-semibold" style={{ color: '#8b949e' }}>FILTRES :</span>
+                                                            <div className="flex gap-1">
+                                                                {['ALL', 'PASS', 'FAIL'].map(f => (
+                                                                    <button key={f} onClick={() => setFilterCompliant(f)} className={`tab-btn py-1 px-3 text-xs ${filterCompliant === f ? 'active' : ''}`}>
+                                                                        {f === 'ALL' ? 'Tous' : f === 'PASS' ? '✓ Conformes' : '✗ Non conformes'}
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                            <div className="flex gap-1">
+                                                                {['ALL', ...SEV_ORDER].map(s => (
+                                                                    <button key={s} onClick={() => setFilterSev(s)} className={`tab-btn py-1 px-3 text-xs ${filterSev === s ? 'active' : ''}`}>{s === 'ALL' ? 'Toutes sév.' : SEV_LABELS[s]}</button>
+                                                                ))}
+                                                            </div>
+                                                            <div className="flex items-center gap-2 ml-auto">
+                                                                <span className="text-xs" style={{ color: filteredResults.length === 0 ? '#ef4444' : '#8b949e' }}>{filteredResults.length} règle(s)</span>
+                                                                {(filterSev !== 'ALL' || filterCompliant !== 'ALL') && (
+                                                                    <button onClick={() => { setFilterSev('ALL'); setFilterCompliant('ALL'); }} className="text-xs px-2 py-0.5 rounded flex items-center gap-1" style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)', cursor: 'pointer' }}>
+                                                                        <i className="fa-solid fa-xmark text-xs" />Reset filtres
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        {filteredResults.length === 0 && (
+                                                            <div className="flex flex-col items-center py-10" style={{ color: '#484f58' }}>
+                                                                <i className="fa-solid fa-filter-circle-xmark text-3xl mb-3" />
+                                                                <p className="text-sm" style={{ color: '#8b949e' }}>Aucune règle ne correspond aux filtres</p>
+                                                                <button onClick={() => { setFilterSev('ALL'); setFilterCompliant('ALL'); }} className="mt-3 text-xs px-3 py-1.5 rounded flex items-center gap-1.5" style={{ background: 'rgba(88,166,255,0.12)', color: '#58a6ff', border: '1px solid rgba(88,166,255,0.25)', cursor: 'pointer' }}><i className="fa-solid fa-rotate-left" />Réinitialiser</button>
+                                                            </div>
+                                                        )}
+                                                        <div className="space-y-2 overflow-y-auto pr-1" style={{ maxHeight: '480px' }}>
+                                                            {filteredResults.map(r => (
+                                                                <div key={r.rule_id} className={`result-item ${r.compliant ? 'compliant' : 'non-compliant'}`} style={{ background: r.compliant ? 'rgba(39,201,63,0.04)' : 'rgba(69,10,10,0.25)' }}>
+                                                                    <div className="flex items-start justify-between gap-3">
+                                                                        <div className="flex items-start gap-3">
+                                                                            <i className={`fa-solid ${r.compliant ? 'fa-circle-check' : 'fa-circle-xmark'} mt-0.5`} style={{ color: r.compliant ? '#27c93f' : '#ef4444' }} />
+                                                                            <div>
+                                                                                <div className="flex items-center gap-2 mb-1"><span className="text-xs font-mono" style={{ color: '#8b949e' }}>{r.rule_id}</span><span className="text-xs px-2 py-0.5 rounded" style={{ background: 'rgba(255,255,255,0.06)', color: '#8b949e' }}>{r.category}</span></div>
+                                                                                <p className="text-sm font-medium text-white">{r.name}</p>
+                                                                                {!r.compliant && <p className="text-xs font-bold mt-1 text-red-400">{r.finding}</p>}
+                                                                                <p className="text-xs mt-1" style={{ color: '#8b949e' }}>{r.evidence}</p>
+                                                                                {!r.compliant && <p className="text-xs mt-2 p-2 rounded" style={{ background: 'rgba(239,68,68,0.1)', color: '#fca5a5' }}><i className="fa-solid fa-lightbulb mr-1" />{r.recommendation}</p>}
+                                                                            </div>
+                                                                        </div>
+                                                                        {!r.compliant && <SevBadge sev={r.severity} />}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* ══ BATCH ══ */}
+                        {tab === 'batch' && (
+                            <div className="fade-in-up">
+                                {analyses.length === 0 ? (
+                                    <div className="glass-card p-16 text-center">
+                                        <i className="fa-solid fa-layer-group text-5xl mb-4" style={{ color: '#30363d' }} />
+                                        <p className="font-semibold text-white mb-2">Aucune analyse disponible</p>
+                                        <button className="btn-primary mt-2" onClick={() => setTab('scan')}><i className="fa-solid fa-terminal" />Scanner des configurations</button>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        <div className="grid grid-cols-4 gap-4">
+                                            {[
+                                                { label: 'Fichiers analysés', val: analyses.filter(a => !a.error).length, icon: 'fa-file-code', color: '#58a6ff' },
+                                                { label: 'Score moyen', val: Math.round(analyses.filter(a => getScore(a) > 0 || a.summary != null).reduce((s, a) => s + getScore(a), 0) / Math.max(analyses.filter(a => a.summary != null || a.compliance_score != null).length, 1)) + '%', icon: 'fa-chart-pie', color: '#c084fc' },
+                                                { label: 'CRITIQUES totaux', val: analyses.reduce((s, a) => s + (getSevBD(a).CRITICAL || 0), 0), icon: 'fa-skull', color: '#ef4444' },
+                                                { label: 'HAUTS totaux', val: analyses.reduce((s, a) => s + (getSevBD(a).HIGH || 0), 0), icon: 'fa-triangle-exclamation', color: '#f97316' },
+                                            ].map(kpi => (
+                                                <div key={kpi.label} className="glass-card p-4 flex items-center gap-4">
+                                                    <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: kpi.color + '18' }}>
+                                                        <i className={`fa-solid ${kpi.icon} text-lg`} style={{ color: kpi.color }} />
+                                                    </div>
+                                                    <div><p className="text-2xl font-bold text-white">{kpi.val}</p><p className="text-xs" style={{ color: '#8b949e' }}>{kpi.label}</p></div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="glass-card overflow-hidden">
+                                            <table className="w-full text-sm">
+                                                <thead><tr style={{ background: '#161b22', borderBottom: '1px solid #21262d' }}>
+                                                    {['Fichier', 'Type détecté', 'Score', 'CRIT', 'HAUT', 'MOY', 'BAS', 'Actions'].map(h => (
+                                                        <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: '#8b949e' }}>{h}</th>
+                                                    ))}
+                                                </tr></thead>
+                                                <tbody>
+                                                    {analyses.map((a, i) => (
+                                                        <tr key={i} style={{ borderBottom: '1px solid #21262d' }}>
+                                                            <td className="px-4 py-3">
+                                                                <p className="font-medium text-white truncate max-w-xs">{a.filename || a.filepath?.split(/[\\/]/).pop()}</p>
+                                                                <p className="text-xs truncate max-w-xs" style={{ color: '#8b949e', fontFamily: 'JetBrains Mono,monospace' }}>{a.filepath}</p>
+                                                                {a.analysis_id && <span className="text-xs" style={{ color: '#484f58' }}>ID #{a.analysis_id}</span>}
+                                                            </td>
+                                                            <td className="px-4 py-3"><TypeBadge type={a.detected_type} /></td>
+                                                            <td className="px-4 py-3"><ScoreRing score={getScore(a)} size={44} /></td>
+                                                            {SEV_ORDER.map(s => (
+                                                                <td key={s} className="px-4 py-3">
+                                                                    {getSevBD(a)[s] > 0 ? <span className={`badge-${s} text-xs font-bold px-2 py-0.5 rounded-full`}>{getSevBD(a)[s]}</span> : <span style={{ color: '#484f58' }}>—</span>}
+                                                                </td>
+                                                            ))}
+                                                            <td className="px-4 py-3">
+                                                                <div className="flex gap-2">
+                                                                    <button className="btn-ghost text-xs py-1 px-2" onClick={() => { setActiveAnalysis(a); setTab('results'); setViewTab('overview'); setFilterSev('ALL'); setFilterCompliant('ALL'); }}><i className="fa-solid fa-eye mr-1" />Détails</button>
+                                                                    <button className="btn-ghost text-xs py-1 px-2" onClick={() => exportPdf(a)}><i className="fa-solid fa-file-pdf mr-1" />PDF</button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {tab === 'history' && <HistoryTab token={token} onLoadAnalysis={loadFromHistory} loading={historyLoading} />}
+                        {tab === 'stats' && <StatsTab user={user} />}
+                        {tab === 'admin' && user.role === 'admin' && <AdminTab />}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+
+</html>
